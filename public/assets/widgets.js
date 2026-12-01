@@ -2,7 +2,26 @@
    Each function fills a container element; nothing here invents data, and a missing field draws nothing.
    Styles: assets/widgets.css. */
 (function () {
-  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Words: from the page's strings (window.I18N, set by Base.astro, src/i18n/strings.ts) in English or
+  // Arabic; the embeddable /widget/ page has none and gets the English below
+  var I = window.I18N;
+  var EN = {
+    studentsViews: '{date}: {s} students, {v} page views', dailyLabel: 'Students per day from {a} to {b}; the busiest day was {peak} with {n} students.',
+    peak: 'peak {n} · {date}', heatLabel: 'Experiment page views by weekday and hour; busiest {day} at {h}:00.', cellViews: '{day} {h}:00 · {n} page views',
+    byDayLabel: 'Experiment page views by weekday', devices: { desktop: 'Desktop', mobile: 'Mobile', tablet: 'Tablet' }, exp: 'Exp {n}', students: '{n} students',
+    teachingStarts: '{date} teaching starts', exams: '{a}–{b} exams', startsIn: 'Teaching starts in {days}', weeksLeft: '{weeks} of teaching left',
+    lastWeek: 'Last week of teaching', toExams: '{days} to exams', examsUntil: 'Exams until {date}', daysLeft: '{days} left', lastDay: 'last day'
+  };
+  var S = I ? I.s.w : EN, LOC = I ? I.locale : 'en-GB', AR = !!I && I.lang === 'ar';
+  function t(k, v) { return String(S[k]).replace(/\{(\w+)\}/g, function (m, x) { return v && v[x] != null ? v[x] : m; }); }
+  // "3 days" / "3 weeks", bold number, in the page's language
+  function count(x, noun) {
+    if (!I) return '<b>' + fmt(x) + '</b> ' + (x === 1 ? noun : noun + 's');
+    var f = I.s[noun], s = f[I.pr.select(x)] || f.other;
+    return s.indexOf('{n}') === -1 ? s : s.replace('{n}', '<b>' + fmt(x) + '</b>');
+  }
+  var tr = t;
+  var DAYS = I ? I.s.jsDays : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var WEEK = [6, 0, 1, 2, 3, 4, 5]; // Birzeit's week starts on Saturday
   var LABS = ['encs4110', 'encs4101', 'encs5150', 'encs5101'];
 
@@ -12,13 +31,13 @@
     if (text != null) e.textContent = text;
     return e;
   }
-  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function fmt(n) { return Number(n || 0).toLocaleString(I ? LOC : 'en-US'); }
   function day(s) { // "20261029" or "2026-10-29" -> Date at local midnight
     s = String(s).replace(/-/g, '');
     return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8));
   }
-  function short(d) { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-  function long(d) { return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+  function short(d) { return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); }
+  function long(d) { return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); }
 
   // Students per day, the busiest day in green; each bar has its numbers on hover
   function daily(box, v, height) {
@@ -33,13 +52,13 @@
       var b = el('i', r === peak ? 'peak' : '');
       b.style.setProperty('--k', k * 28 + 'ms');
       b.style.height = Math.max(3, Math.round(100 * r[1] / max)) + '%';
-      b.title = long(day(r[0])) + ': ' + fmt(r[1]) + ' students, ' + fmt(r[2]) + ' page views';
+      b.title = t('studentsViews', { date: long(day(r[0])), s: fmt(r[1]), v: fmt(r[2]) });
       bars.appendChild(b);
     });
     bars.setAttribute('role', 'img');
-    bars.setAttribute('aria-label', 'Students per day from ' + short(day(rows[0][0])) + ' to ' + short(day(rows[rows.length - 1][0])) + '; the busiest day was ' + long(day(peak[0])) + ' with ' + fmt(peak[1]) + ' students.');
+    bars.setAttribute('aria-label', t('dailyLabel', { a: short(day(rows[0][0])), b: short(day(rows[rows.length - 1][0])), peak: long(day(peak[0])), n: fmt(peak[1]) }));
     var axis = el('div', 'axis');
-    axis.append(el('span', '', short(day(rows[0][0]))), el('span', '', 'peak ' + fmt(peak[1]) + ' · ' + long(day(peak[0]))), el('span', '', short(day(rows[rows.length - 1][0]))));
+    axis.append(el('span', '', short(day(rows[0][0]))), el('span', '', t('peak', { n: fmt(peak[1]), date: long(day(peak[0])) })), el('span', '', short(day(rows[rows.length - 1][0]))));
     w.append(bars, axis);
     box.replaceChildren(w);
     grow(w);
@@ -53,7 +72,7 @@
     var w = el('div', 'w-heat');
     w.setAttribute('role', 'img');
     var best = busiest(v);
-    w.setAttribute('aria-label', 'Experiment page views by weekday and hour; busiest ' + DAYS[best[0]] + ' at ' + String(best[1]).padStart(2, '0') + ':00.');
+    w.setAttribute('aria-label', t('heatLabel', { day: DAYS[best[0]], h: String(best[1]).padStart(2, '0') }));
     WEEK.forEach(function (d) {
       var row = el('div', 'row');
       row.appendChild(el('span', '', DAYS[d]));
@@ -62,16 +81,16 @@
         var c = el('i');
         // A square root scale so quiet hours still show; empty hours stay at the background
         c.style.setProperty('--v', n ? Math.round(8 + 92 * Math.pow(n / max, 0.6)) + '%' : '0%');
-        c.title = DAYS[d] + ' ' + String(h).padStart(2, '0') + ':00 · ' + fmt(n) + ' page views';
+        c.title = t('cellViews', { day: DAYS[d], h: String(h).padStart(2, '0'), n: fmt(n) });
         c.style.setProperty('--k', (h - from) * 22 + 'ms');
         row.appendChild(c);
       }
       w.appendChild(row);
     });
-    var t = el('div', 'row ticks');
-    t.appendChild(el('span'));
-    for (var h = from; h <= to; h++) t.appendChild(el('span', '', ticks.indexOf(h) !== -1 ? String(h).padStart(2, '0') : ''));
-    w.appendChild(t);
+    var tk = el('div', 'row ticks');
+    tk.appendChild(el('span'));
+    for (var h = from; h <= to; h++) tk.appendChild(el('span', '', ticks.indexOf(h) !== -1 ? String(h).padStart(2, '0') : ''));
+    w.appendChild(tk);
     box.replaceChildren(w);
     grow(w);
   }
@@ -131,7 +150,7 @@
       var row = el('div', 'leg');
       row.style.setProperty('--c', o[1]);
       var name = el('span');
-      name.append(el('em', '', '■'), ' ' + o[0][0].toUpperCase() + o[0].slice(1));
+      name.append(el('em', '', '■'), ' ' + S.devices[o[0]]);
       row.append(name, el('span', '', Math.round(100 * (d[o[0]] || 0) / total) + '% · ' + fmt(d[o[0]])));
       w.appendChild(row);
     });
@@ -140,28 +159,30 @@
   }
 
   function top(box, v, n) {
-    var list = (v.top_experiments || []).filter(function (t) { return !/\/experiments\/?$/.test(t.path); }).slice(0, n);
+    var list = (v.top_experiments || []).filter(function (x) { return !/\/experiments\/?$/.test(x.path); }).slice(0, n);
     if (!list.length) return;
     var max = list[0].views || 1;
     var w = el('div', 'w-top');
-    list.forEach(function (t, k) {
+    list.forEach(function (x, k) {
       var a = el('a');
-      a.href = 'https://' + t.lab + '.birzeit.me' + t.path;
+      a.href = 'https://' + x.lab + '.birzeit.me' + x.path;
       a.target = '_blank';
       a.rel = 'noopener';
-      a.dataset.lab = t.lab;
-      var num = (t.path.replace(/\/$/, '').split('/').pop().match(/\d+/) || [''])[0];
+      a.dataset.lab = x.lab;
+      var num = (x.path.replace(/\/$/, '').split('/').pop().match(/\d+/) || [''])[0];
       var mid = el('span');
       mid.style.minWidth = '0';
       var meta = el('span', 'm');
-      meta.append(el('em', '', '■'), ' ' + t.lab.toUpperCase() + (num ? ' · Exp ' + num : '') + ' · ' + fmt(t.students) + ' students');
-      mid.append(el('span', 't', String(t.title).split(' | ')[0]), meta);
+      meta.append(el('em', '', '■'), ' ' + x.lab.toUpperCase() + (num ? ' · ' + tr('exp', { n: num }) : '') + ' · ' + tr('students', { n: fmt(x.students) }));
+      var name = el('span', 't', String(x.title).split(' | ')[0]);
+      name.lang = 'en';
+      mid.append(name, meta);
       var track = el('div', 'w-track');
       var fill = el('i');
-      fill.style.width = Math.round(100 * t.views / max) + '%';
+      fill.style.width = Math.round(100 * x.views / max) + '%';
       fill.style.setProperty('--k', k * 60 + 'ms');
       track.appendChild(fill);
-      a.append(el('span', 'n', String(k + 1).padStart(2, '0')), mid, el('span', 'v', fmt(t.views)), el('span'), track);
+      a.append(el('span', 'n', String(k + 1).padStart(2, '0')), mid, el('span', 'v', fmt(x.views)), el('span'), track);
       w.appendChild(a);
     });
     box.replaceChildren(w);
@@ -170,6 +191,7 @@
 
   // 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd, 23rd
   function ordinal(n) {
+    if (AR) return String(n);
     var t = n % 100, u = n % 10;
     return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
   }
@@ -194,10 +216,10 @@
     var track = el('div', 'track');
     var done = el('i'), exams = el('b');
     done.style.width = Math.min(100, Math.max(0, 100 * (today - s) / span)) + '%';
-    exams.style.left = (100 * (te - s) / span) + '%';
+    exams.style.insetInlineStart = (100 * (te - s) / span) + '%';
     track.append(done, exams);
     var axis = el('div', 'axis');
-    axis.append(el('span', '', short(s) + ' teaching starts'), el('span', '', short(day(dates.exams_start)) + '–' + short(xe) + ' exams'));
+    axis.append(el('span', '', t('teachingStarts', { date: short(s) })), el('span', '', t('exams', { a: short(day(dates.exams_start)), b: short(xe) })));
     w.append(track, axis);
     box.replaceChildren(w);
     grow(w);
@@ -210,14 +232,13 @@
     today = today || new Date();
     today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     var days = function (d) { return Math.round((day(d) - today) / 864e5); };
-    var n = function (x, one, many) { return '<b>' + fmt(x) + '</b> ' + (x === 1 ? one : many); };
     var toStart = days(dates.teaching_starts), toExams = days(dates.exams_start), toEnd = days(dates.exams_end || dates.exams_start);
-    if (toStart > 0) return 'Teaching starts in ' + n(toStart, 'day', 'days');
+    if (toStart > 0) return t('startsIn', { days: count(toStart, 'day') });
     if (toExams > 0) {
       var wk = week(dates, today), w = wk ? wk.of - wk.now : 0;
-      return (w > 0 ? n(w, 'week', 'weeks') + ' of teaching left' : 'Last week of teaching') + ' · ' + n(toExams, 'day', 'days') + ' to exams';
+      return (w > 0 ? t('weeksLeft', { weeks: count(w, 'week') }) : t('lastWeek')) + ' · ' + t('toExams', { days: count(toExams, 'day') });
     }
-    if (toEnd >= 0) return 'Exams until ' + short(day(dates.exams_end)) + ' · ' + (toEnd ? n(toEnd, 'day', 'days') + ' left' : 'last day');
+    if (toEnd >= 0) return t('examsUntil', { date: short(day(dates.exams_end)) }) + ' · ' + (toEnd ? t('daysLeft', { days: count(toEnd, 'day') }) : t('lastDay'));
     return '';
   }
 
@@ -228,7 +249,7 @@
     var max = Math.max.apply(null, WEEK.map(function (d) { return t[d] || 0; }));
     if (!max) return;
     var w = el('div', 'w-days');
-    w.setAttribute('aria-label', 'Experiment page views by weekday');
+    w.setAttribute('aria-label', tr('byDayLabel'));
     WEEK.forEach(function (d, k) {
       var c = el('div');
       var top = el('span');

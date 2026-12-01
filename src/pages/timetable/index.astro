@@ -1,8 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import { langOf, pick, localizeLinks } from '../../i18n';
+import { timetable, site, common } from '../../i18n/strings';
+const lang = langOf(Astro.url);
+const s = pick(timetable, lang);
 ---
-<Base title="Timetable builder · ECE Hub" description="Pick your Birzeit University courses and get every timetable with no overlapping classes: filter by start and end time and days off, then add it to your calendar. Updated daily from Ritaj." path="/timetable/" ogDescription="Pick your courses and get every timetable with no overlapping classes for the semester at Birzeit University." nav="timetable" skip={{ href: "#out", text: "Skip to the timetable" }}>
+<Base title={s.title} description={s.description} path="/timetable/" ogDescription={s.ogDescription} nav="timetable" skip={{ href: "#out", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 </Fragment>
@@ -22,11 +26,11 @@ import PageHead from '../../components/PageHead.astro';
   .find { position: relative }
   /* Step 1 is where every visit starts, so it is the most visible thing on the page until a course is added */
   .start { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; color: var(--i) }
-  .find input { width: 100%; height: 48px; padding: 0 16px 0 44px; border: 1px solid var(--line2); border-radius: 10px; outline: 0; background: var(--card); font: 400 16px var(--sans); transition: border-color .15s }
+  .find input { width: 100%; height: 48px; padding-block: 0; padding-inline: 44px 16px; border: 1px solid var(--line2); border-radius: 10px; outline: 0; background: var(--card); font: 400 16px var(--sans); transition: border-color .15s }
   .find.empty input { border-color: var(--ok) }
   .find input:hover, .find input:focus { border-color: var(--i) }
   .find input::placeholder { color: var(--mu2) }
-  .find > b { position: absolute; left: 16px; top: 24px; transform: translateY(-50%); font: 600 16px var(--display); color: var(--ok); pointer-events: none }
+  .find > b { position: absolute; inset-inline-start: 16px; top: 24px; transform: translateY(-50%); font: 600 16px var(--display); color: var(--ok); pointer-events: none }
   .hits { position: absolute; z-index: 5; top: 56px; left: 0; right: 0; max-height: 340px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--line2); border-radius: 10px; background: var(--card); box-shadow: 0 12px 32px rgb(0 0 0 / .18) }
   .hits li { display: flex; align-items: baseline; gap: 12px; padding: 8px 12px; border-radius: 7px; cursor: pointer; font: 400 12px var(--mono); color: var(--mu2) }
   .hits li b { flex: none; color: var(--i) }
@@ -38,7 +42,7 @@ import PageHead from '../../components/PageHead.astro';
   /* Chosen courses: open one to switch its sections on and off */
   .course { border-bottom: 1px solid var(--line) }
   .course:last-child { border-bottom: 0 }
-  .course summary { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; cursor: pointer; list-style: none }
+  .course summary { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 12px; padding-inline: 16px 8px; cursor: pointer; list-style: none }
   .course summary::-webkit-details-marker { display: none }
   .course summary:hover { background: var(--soft) }
   .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c) }
@@ -48,7 +52,7 @@ import PageHead from '../../components/PageHead.astro';
   .course .name small.warn { color: var(--bad) }
   .x { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--mu); font: 400 18px var(--mono); cursor: pointer }
   .x:hover { background: var(--soft); color: var(--i) }
-  .secs { padding: 2px 16px 12px 36px}
+  .secs { padding: 2px 0 12px; padding-inline: 36px 16px }
   .secs h3 { margin: 12px 0 4px; font: 400 11px var(--mono); color: var(--mu); text-transform: none }
   .sec { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 8px 0; font: 400 12px/1.45 var(--mono); color: var(--mu2); cursor: pointer }
   .sec input { width: 15px; height: 15px; margin: 1px 0 0; accent-color: var(--c) }
@@ -115,38 +119,38 @@ import PageHead from '../../components/PageHead.astro';
 </style>
 
 <main id="main" data-anim="all">
-  <PageHead title="Timetable builder">Add the courses you plan to take and get every combination of sections with no overlapping classes, best first. To look up one instructor, course or room, use the <a href="/schedules/">weekly schedules</a>.</PageHead>
+  <PageHead title={s.h1}><Fragment set:html={localizeLinks(s.lede, lang)} /></PageHead>
 
   <div class="wrap">
     <div class="cols">
       <div class="side">
-        <label class="start" for="q">Add the courses you plan to take</label>
+        <label class="start" for="q">{s.start}</label>
         <div class="find empty" id="find">
           <b aria-hidden="true">+</b>
-          <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Add a course" placeholder="Course code or name, like ENCS4110" autocomplete="off" spellcheck="false" disabled>
-          <ul class="hits" id="hits" role="listbox" aria-label="Matching courses" hidden></ul>
+          <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label={s.addCourse} placeholder={s.placeholder} autocomplete="off" spellcheck="false" disabled>
+          <ul class="hits" id="hits" role="listbox" aria-label={s.matching} hidden></ul>
         </div>
 
         <div class="win">
-          <div class="bar"><span class="t">Your courses</span><span class="r" id="ncourses"></span></div>
-          <div id="courses"><div class="status">Loading the courses…</div></div>
+          <div class="bar"><span class="t">{s.yourCourses}</span><span class="r" id="ncourses"></span></div>
+          <div id="courses"><div class="status">{s.loadingCourses}</div></div>
         </div>
 
         <div class="win">
-          <div class="bar"><span class="t">Filters</span><span class="r"><button type="button" id="reset" class="kicker" style="border:0;background:none;cursor:pointer;padding:0" hidden>reset</button></span></div>
+          <div class="bar"><span class="t">{s.filters}</span><span class="r"><button type="button" id="reset" class="kicker" style="border:0;background:none;cursor:pointer;padding:0" hidden>{s.reset}</button></span></div>
           <div class="filters">
             <div class="two">
-              <wa-select id="after" class="field" size="s" label="No classes before"></wa-select>
-              <wa-select id="before" class="field" size="s" label="No classes after"></wa-select>
+              <wa-select id="after" class="field" size="s" label={s.after}></wa-select>
+              <wa-select id="before" class="field" size="s" label={s.before}></wa-select>
             </div>
-            <div class="field"><span id="dayslabel">Days I want free</span>
+            <div class="field"><span id="dayslabel">{s.daysFree}</span>
               <div class="daysoff" id="daysoff" role="group" aria-labelledby="dayslabel"></div>
             </div>
-            <wa-select id="sort" class="field" size="s" label="Show first" value="days">
-              <wa-option value="days">Fewest days on campus</wa-option>
-              <wa-option value="gaps">Shortest gaps between classes</wa-option>
-              <wa-option value="late">Latest start</wa-option>
-              <wa-option value="early">Earliest finish</wa-option>
+            <wa-select id="sort" class="field" size="s" label={s.showFirst} value="days">
+              <wa-option value="days">{s.sort.days}</wa-option>
+              <wa-option value="gaps">{s.sort.gaps}</wa-option>
+              <wa-option value="late">{s.sort.late}</wa-option>
+              <wa-option value="early">{s.sort.early}</wa-option>
             </wa-select>
           </div>
         </div>
@@ -155,21 +159,21 @@ import PageHead from '../../components/PageHead.astro';
       <div class="out" id="out">
         <div class="pager">
           <span class="count" id="count" aria-live="polite"></span>
-          <wa-button appearance="outlined" size="s" id="prev" aria-label="Previous timetable"><svg slot="start" class="ico s" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>Prev</wa-button>
-          <wa-button appearance="outlined" size="s" id="next" aria-label="Next timetable">Next<svg slot="end" class="ico s" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></wa-button>
-          <wa-button appearance="outlined" size="s" id="ics">Add to calendar</wa-button>
-          <wa-button appearance="outlined" size="s" id="share">Copy link</wa-button>
-          <wa-button appearance="outlined" size="s" id="png" title="An image of this week and its sections">Save image</wa-button>
-          <wa-button appearance="outlined" size="s" id="print">Print</wa-button>
+          <wa-button appearance="outlined" size="s" id="prev" aria-label={s.prevLabel}><svg slot="start" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>{s.prev}</wa-button>
+          <wa-button appearance="outlined" size="s" id="next" aria-label={s.nextLabel}>{s.next}<svg slot="end" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></wa-button>
+          <wa-button appearance="outlined" size="s" id="ics">{s.ics}</wa-button>
+          <wa-button appearance="outlined" size="s" id="share">{pick(common, lang).copyLink}</wa-button>
+          <wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button>
+          <wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button>
         </div>
         <div class="sum" id="sum"></div>
 
         <div class="win week">
-          <div class="bar"><span class="t" id="file">Timetable</span><span class="r" id="span"></span></div>
-          <div class="gantt" id="gantt"><div class="status">Loading the schedule…</div></div>
+          <div class="bar"><span class="t" id="file">{s.timetable}</span><span class="r" id="span"></span></div>
+          <div class="gantt" id="gantt"><div class="status">{s.loadingSchedule}</div></div>
         </div>
 
-        <div class="days" id="days" role="group" aria-label="Day"></div>
+        <div class="days" id="days" role="group" aria-label={s.day}></div>
         <div class="win agenda">
           <div class="bar"><span class="t" id="dayname"></span><span class="r" id="daycount"></span></div>
           <div id="agenda"></div>
@@ -177,7 +181,7 @@ import PageHead from '../../components/PageHead.astro';
 
         <div class="win tbl" id="tblwin">
           <table>
-            <thead><tr><th>Course</th><th>Title</th><th>Section</th><th>Days</th><th>Time</th><th>Room</th><th>Instructor</th></tr></thead>
+            <thead><tr>{s.cols.map((c, i) => <th class={i === 6 ? 'inst' : undefined}>{c}</th>)}</tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -197,7 +201,9 @@ import PageHead from '../../components/PageHead.astro';
 
     // Live data from bzu-course-catalog, scraped daily from Ritaj (the same files the schedules page reads)
     var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
-    var ALL_DAYS = [['S', 'Sat'], ['U', 'Sun'], ['M', 'Mon'], ['T', 'Tue'], ['W', 'Wed'], ['R', 'Thu']];
+    // Words from src/i18n/strings.ts (common and timetable.js), in the page's language
+    var T = I18N.s, LOC = I18N.locale, RTL = document.documentElement.dir === 'rtl';
+    var ALL_DAYS = ['S', 'U', 'M', 'T', 'W', 'R'].map(function (d) { return [d, T.days[d]]; });
     var ORDER = 'SUMTWR';
     var TYPE_ID = { Lecture: 'L', Lab: 'B', Discussion: 'D' };
     var STORE = 'ece-timetable';
@@ -215,7 +221,8 @@ import PageHead from '../../components/PageHead.astro';
     function short(n) { var p = n.split(' '); return p.length > 2 ? p[0] + ' ' + p[p.length - 1] : n; }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function dayName(d) { return ALL_DAYS[ORDER.indexOf(d)][1]; }
-    function plural(n, one, many) { return n.toLocaleString('en') + ' ' + (n === 1 ? one : many); }
+    function plural(n, noun) { return L(noun, { n: n }); }
+    function dur(m) { return m >= 60 ? L('hours', { n: Math.floor(m / 60) }) + (m % 60 ? ' ' + L('min', { n: m % 60 }) : '') : L('min', { n: m }); }
     function color(code) {
       var dark = root.getAttribute('data-theme') === 'dark';
       // A lab course keeps its lab's colour (the same as base.css and the lab cards); every other
@@ -233,18 +240,18 @@ import PageHead from '../../components/PageHead.astro';
         if (!by[k]) { by[k] = []; keys.push(k); }
         by[k].push(dayName(m.day));
       });
-      return keys.length ? keys.map(function (k) { return by[k].join(' ') + ' ' + k; }).join(', ') : 'No fixed time';
+      return keys.length ? keys.map(function (k) { return by[k].join(' ') + ' ' + k; }).join(T.listSep) : T.noFixedTime;
     }
 
     function facts(pairs) {
       $('pfacts').innerHTML = pairs.filter(function (p) { return p && p[0] !== null && p[0] !== ''; }).map(function (p) {
-        return '<div><dt>' + esc(p[1]) + '</dt><dd>' + esc(typeof p[0] === 'number' ? p[0].toLocaleString('en') : p[0]) + '</dd></div>';
+        return '<div><dt>' + esc(p[1]) + '</dt><dd>' + esc(typeof p[0] === 'number' ? p[0].toLocaleString(LOC) : p[0]) + '</dd></div>';
       }).join('');
     }
     // The semester as Ritaj names it ("First Semester 2026/2027"), the same everywhere on the site
     function termFact(name) { return [name || '', '']; }
     // "2026-11-25" -> "25 Nov 2026", the one date format on the site
-    function longDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function longDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }); }
 
     // What you picked survives a reload (localStorage); a shared link (?c=…&t=…) wins over it
     function save() {
@@ -311,22 +318,22 @@ import PageHead from '../../components/PageHead.astro';
         // A saved or shared course that isn't offered this semester drops out
         state.picked = state.picked.filter(function (c, i, a) { return courses[c] && a.indexOf(c) === i; });
         termName = d.name;
-        facts([termFact(d.name), [codes.length, 'courses'], [d.courses.reduce(function (a, c) { return a + c.sections.length; }, 0), 'sections']]);
+        facts([termFact(d.name), [codes.length, T.facts.courses], [d.courses.reduce(function (a, c) { return a + c.sections.length; }, 0), T.facts.sections]]);
         var c = (checked || d.updated_at).slice(0, 10);
-        $('updated').textContent = 'Checked ' + longDay(c) + ' from Ritaj. Sections and rooms can change until registration closes, so confirm on Ritaj before you register.';
+        $('updated').textContent = L('checkedNote', { date: longDay(c) });
         $('q').disabled = false;
         fill();
         build(want);
       }).catch(function () {
-        $('courses').innerHTML = '<div class="status">Couldn’t load the courses. Check your connection and reload.</div>';
-        $('gantt').innerHTML = '<div class="status">Couldn’t load the schedule. Check your connection and reload.</div>';
+        $('courses').innerHTML = '<div class="status">' + T.loadCourses + '</div>';
+        $('gantt').innerHTML = '<div class="status">' + T.loadSchedule + '</div>';
       });
     }
 
     // Filter controls
     function fill() {
       var opt = function (h) { return '<wa-option value="' + h * 60 + '">' + (h < 10 ? '0' : '') + h + ':00</wa-option>'; };
-      var a = '<wa-option value="0">Any time</wa-option>', b = a, h;
+      var a = '<wa-option value="0">' + T.anyTime + '</wa-option>', b = a, h;
       for (h = 9; h <= 13; h++) a += opt(h, state.after);
       for (h = 12; h <= 18; h++) b += opt(h, state.before);
       $('after').innerHTML = a; $('before').innerHTML = b;
@@ -368,7 +375,7 @@ import PageHead from '../../components/PageHead.astro';
           else empty.push(code + (kinds.length > 1 ? ' ' + k.toLowerCase() : ''));
         });
       });
-      if (empty.length) return { list: [], capped: false, why: 'No section of <b>' + empty.map(esc).join('</b>, <b>') + '</b> fits your filters. Loosen a filter or switch a section back on.' };
+      if (empty.length) return { list: [], capped: false, why: L('noSectionFits', { list: '<b>' + empty.map(esc).join('</b>' + T.listSep + '<b>') + '</b>' }) };
       groups.sort(function (a, b) { return a.secs.length - b.secs.length; });
 
       var list = [], taken = [], steps = 0, capped = false;
@@ -393,11 +400,11 @@ import PageHead from '../../components/PageHead.astro';
         for (var a = 0; a < groups.length; a++) for (var b = a + 1; b < groups.length; b++) {
           if (groups[a].code === groups[b].code) continue;
           var all = groups[a].secs.every(function (x) { return groups[b].secs.every(function (y) { return overlap(x, y); }); });
-          if (all) pairs.push('<b>' + esc(groups[a].code) + '</b> and <b>' + esc(groups[b].code) + '</b>');
+          if (all) pairs.push('<b>' + esc(groups[a].code) + '</b>' + T.and + '<b>' + esc(groups[b].code) + '</b>');
         }
         return { list: [], capped: false, why: pairs.length
-          ? pairs.join('; ') + ' overlap in every section that fits your filters. Drop one, loosen a filter or switch a section back on.'
-          : 'These courses can’t all fit in one week without overlapping. Drop a course, loosen a filter or switch a section back on.' };
+          ? L('pairsOverlap', { pairs: pairs.join(RTL ? '؛ ' : '; ') })
+          : T.cantFit };
       }
 
       var out = list.map(function (secs) {
@@ -433,9 +440,9 @@ import PageHead from '../../components/PageHead.astro';
 
     function drawCourses() {
       $('find').classList.toggle('empty', !state.picked.length);
-      $('ncourses').textContent = state.picked.length ? plural(state.picked.length, 'course', 'courses') : '';
+      $('ncourses').textContent = state.picked.length ? plural(state.picked.length, 'course') : '';
       if (!state.picked.length) {
-        $('courses').innerHTML = '<div class="status">No courses yet. Start with step 1 above: type a course code or part of its name.</div>';
+        $('courses').innerHTML = '<div class="status">' + T.noCourses + '</div>';
         return;
       }
       $('courses').innerHTML = state.picked.map(function (code) {
@@ -449,13 +456,13 @@ import PageHead from '../../components/PageHead.astro';
           return (kinds.length > 1 ? '<h3>' + esc(k) + '</h3>' : '') + by[k].map(function (s) {
             var off = !!(state.off[code] && state.off[code][s.id]);
             return '<label class="sec' + (fits(code, s) ? '' : ' cut') + '"><input type="checkbox" data-code="' + esc(code) + '" data-sec="' + esc(s.id) + '"' + (off ? '' : ' checked') + '>' +
-              '<span><b>' + esc(k + ' ' + s.number) + '</b> · ' + esc(times(s)) + '<small>' + esc(short(s.inst)) + ' · ' + esc(s.enr) + ' enrolled</small></span></label>';
+              '<span><b>' + esc(k + ' ' + s.number) + '</b> · ' + esc(times(s)) + '<small>' + esc(short(s.inst)) + ' · ' + esc(L('enrolled', { n: s.enr })) + '</small></span></label>';
           }).join('');
         }).join('');
         return '<details class="course" data-code="' + esc(code) + '" style="--c:' + color(code) + '"' + (state.open[code] ? ' open' : '') + '>' +
           '<summary><span class="sw"></span><span class="name"><b>' + esc(code) + '</b><span>' + esc(c.name) + '</span>' +
-          '<small' + (on ? '' : ' class="warn"') + '>' + on + ' of ' + plural(c.sections.length, 'section', 'sections') + ' on</small></span>' +
-          '<button type="button" class="x" data-remove="' + esc(code) + '" aria-label="Remove ' + esc(code) + '">×</button></summary>' +
+          '<small' + (on ? '' : ' class="warn"') + '>' + esc(L('on', { a: on, b: plural(c.sections.length, 'section') })) + '</small></span>' +
+          '<button type="button" class="x" data-remove="' + esc(code) + '" aria-label="' + esc(L('remove', { code: code })) + '">×</button></summary>' +
           '<div class="secs">' + body + '</div></details>';
       }).join('');
     }
@@ -472,24 +479,24 @@ import PageHead from '../../components/PageHead.astro';
       $('png').disabled = $('print').disabled = !opt || !opt.secs.some(function (x) { return x.sec.meet.length; });
       $('tblwin').hidden = !opt;
       if (!opt) {
-        $('count').innerHTML = state.picked.length ? '<b>No timetable fits</b>' : 'Add a course to start';
+        $('count').innerHTML = state.picked.length ? '<b>' + T.noneFits + '</b>' : T.addToStart;
         $('sum').innerHTML = '';
-        $('file').textContent = 'Timetable'; $('span').textContent = '';
-        $('gantt').innerHTML = '<div class="status">' + (result.why || 'Your week appears here once you add a course. Add them all and step through the options with Prev and Next, or the ← → keys.') + '</div>';
+        $('file').textContent = T.img.timetable; $('span').textContent = '';
+        $('gantt').innerHTML = '<div class="status">' + (result.why || T.appearsHere) + '</div>';
         $('days').innerHTML = ''; $('dayname').textContent = ''; $('daycount').textContent = '';
-        $('agenda').innerHTML = '<div class="status">' + (result.why || 'Your week appears here once you add a course.') + '</div>';
+        $('agenda').innerHTML = '<div class="status">' + (result.why || T.appearsShort) + '</div>';
         $('tbody').innerHTML = '';
         return;
       }
 
-      $('count').innerHTML = 'Timetable <b>' + (at + 1).toLocaleString('en') + '</b> of <b>' + n.toLocaleString('en') + (result.capped ? '+' : '') + '</b>';
+      $('count').innerHTML = L('count', { a: at + 1, n: n.toLocaleString(LOC) + (result.capped ? '+' : '') });
       var loose = opt.secs.filter(function (x) { return !x.sec.meet.length; }).length;
       $('sum').innerHTML = opt.days
-        ? '<span><b>' + plural(opt.days, 'day', 'days') + '</b> on campus</span><span>starts <b>' + hhmm(opt.first) + '</b> at the earliest</span><span>ends <b>' + hhmm(opt.last) + '</b> at the latest</span>' +
-          '<span><b>' + (opt.gaps ? (opt.gaps >= 60 ? Math.floor(opt.gaps / 60) + ' h' + (opt.gaps % 60 ? ' ' + opt.gaps % 60 + ' min' : '') : opt.gaps + ' min') : 'no') + '</b> ' + (opt.gaps ? 'of gaps' : 'gaps') + ' a week</span>' +
-          (loose ? '<span><b>' + plural(loose, 'section', 'sections') + '</b> with no fixed time</span>' : '') +
-          (result.capped ? '<span>showing the first ' + n.toLocaleString('en') + ' found; add filters to narrow them</span>' : '')
-        : '<span>None of these sections has a fixed time.</span>';
+        ? '<span>' + L('onCampus', { days: plural(opt.days, 'day') }) + '</span><span>' + L('startsAt', { t: hhmm(opt.first) }) + '</span><span>' + L('endsAt', { t: hhmm(opt.last) }) + '</span>' +
+          '<span>' + (opt.gaps ? L('gaps', { t: dur(opt.gaps) }) : T.noGaps) + '</span>' +
+          (loose ? '<span>' + L('loose', { secs: plural(loose, 'section') }) + '</span>' : '') +
+          (result.capped ? '<span>' + L('capped', { n: n }) + '</span>' : '')
+        : '<span>' + T.noneFixed + '</span>';
 
       var mine = [];
       opt.secs.forEach(function (x) { x.sec.meet.forEach(function (m) { mine.push({ code: x.code, sec: x.sec, m: m }); }); });
@@ -502,20 +509,20 @@ import PageHead from '../../components/PageHead.astro';
       var span = (h1 - h0) * 60;
       $('gantt').style.setProperty('--hours', h1 - h0);
       $('days').style.setProperty('--days', days.length);
-      $('file').textContent = 'Timetable ' + (at + 1) + ' · ' + state.picked.join(' ');
+      $('file').textContent = L('timetableN', { n: at + 1 }) + ' · ' + state.picked.join(' ');
       $('span').textContent = (h0 < 10 ? '0' : '') + h0 + ':00 – ' + h1 + ':00 · ' + days[0][1] + ' – ' + days[days.length - 1][1];
       var tag = function (r) { return r.sec.type + ' ' + r.sec.number + ' · ' + r.m.room; };
 
       // Week grid
       var hours = '';
-      for (var h = h0; h <= h1; h++) hours += '<span style="left:' + ((h - h0) / (h1 - h0) * 100) + '%">' + (h < 10 ? '0' : '') + h + ':00</span>';
+      for (var h = h0; h <= h1; h++) hours += '<span style="inset-inline-start:' + ((h - h0) / (h1 - h0) * 100) + '%">' + (h < 10 ? '0' : '') + h + ':00</span>';
       var html = '<div class="hhead"></div><div class="hhead">' + hours + '</div>';
       days.forEach(function (d, di) {
         var dm = mine.filter(function (r) { return r.m.day === d[0]; });
         html += '<div class="dayl">' + d[1] + '</div><div class="lane' + (dm.length ? '' : ' free') + '">';
         dm.forEach(function (r, k) {
           var left = (r.m.s - h0 * 60) / span * 100, w = (r.m.e - r.m.s) / span * 100;
-          html += '<div class="blk" style="--k:' + (di * 40 + k * 35) + 'ms;--c:' + color(r.code) + ';left:calc(' + left + '% + 3px);width:calc(' + w + '% - 6px)" title="' +
+          html += '<div class="blk" style="--k:' + (di * 40 + k * 35) + 'ms;--c:' + color(r.code) + ';inset-inline-start:calc(' + left + '% + 3px);width:calc(' + w + '% - 6px)" title="' +
             esc(r.code + ' ' + courses[r.code].name + ' · ' + r.m.start + '–' + r.m.end + ' · ' + tag(r) + ' · ' + r.sec.inst) + '"><b>' + esc(r.code) + '</b>' + esc(tag(r)) + '</div>';
         });
         html += '</div>';
@@ -530,11 +537,11 @@ import PageHead from '../../components/PageHead.astro';
       }).join('');
       var today = mine.filter(function (r) { return r.m.day === state.day; });
       $('dayname').textContent = dayName(state.day);
-      $('daycount').textContent = plural(today.length, 'class', 'classes');
+      $('daycount').textContent = plural(today.length, 'class');
       $('agenda').innerHTML = today.length ? today.map(function (r) {
         return '<div class="item" style="--c:' + color(r.code) + '"><div class="tm">' + r.m.start + '<br>' + r.m.end + '</div><div><b>' + esc(r.code) + '</b><span>' + esc(courses[r.code].name) +
           '</span><small>' + esc(tag(r) + ' · ' + short(r.sec.inst)) + '</small></div></div>';
-      }).join('') : '<div class="status">No classes on this day.</div>';
+      }).join('') : '<div class="status">' + T.noClassesDay + '</div>';
 
       // The sections to register, in the order the courses were added
       var rowsOf = opt.secs.slice().sort(function (a, b) { return state.picked.indexOf(a.code) - state.picked.indexOf(b.code) || a.sec.id.localeCompare(b.sec.id); });
@@ -569,8 +576,8 @@ import PageHead from '../../components/PageHead.astro';
       }).slice(0, 30);
       cur = hits.length ? 0 : -1;
       $('hits').innerHTML = hits.length ? hits.map(function (c, i) {
-        return '<li role="option" id="hit' + i + '" data-code="' + esc(c) + '" aria-selected="' + (i === cur) + '"><b>' + esc(c) + '</b><span>' + esc(courses[c].name) + '</span><small>' + courses[c].sections.length + ' sec</small></li>';
-      }).join('') : '<li class="none">No course this semester matches “' + esc($('q').value.trim()) + '”.</li>';
+        return '<li role="option" id="hit' + i + '" data-code="' + esc(c) + '" aria-selected="' + (i === cur) + '"><b>' + esc(c) + '</b><span>' + esc(courses[c].name) + '</span><small>' + courses[c].sections.length + ' ' + T.sec + '</small></li>';
+      }).join('') : '<li class="none">' + L('noCourseMatch', { q: esc($('q').value.trim()) }) + '</li>';
       $('hits').hidden = false;
       $('q').setAttribute('aria-expanded', 'true');
       mark();
@@ -658,18 +665,19 @@ import PageHead from '../../components/PageHead.astro';
     $('next').addEventListener('click', function () { step(1); });
     document.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-      if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+      // The arrow that points at Next: right in English, left in Arabic
+      if (e.key === 'ArrowLeft') step(RTL ? 1 : -1); else if (e.key === 'ArrowRight') step(RTL ? -1 : 1);
     });
     $('days').addEventListener('click', function (e) { var b = e.target.closest('.dtab'); if (b) { state.day = b.dataset.day; draw('theme'); } });
 
     // Copy a link that opens this exact timetable
-    $('share').addEventListener('click', function () { WeekImage.copyLink(this, 'Copy link'); });
+    $('share').addEventListener('click', function () { WeekImage.copyLink(this, T.copyLink); });
 
     // Lock-screen image and print (assets/export.js)
     $('png').addEventListener('click', function () {
       if (!drawn.length) return;
       WeekImage.save({
-        title: 'My timetable', sub: termName, weekTitle: $('file').textContent, table: $('tblwin').querySelector('table'),
+        title: T.myTimetable, sub: termName, weekTitle: $('file').textContent, table: $('tblwin').querySelector('table'),
         note: $('updated').textContent, file: 'timetable-' + term,
         items: drawn.map(function (r) { return { day: r.m.day, s: r.m.s, e: r.m.e, code: r.code, line: r.sec.type + ' ' + r.sec.number + ' · ' + r.m.room, inst: r.sec.inst, color: color(r.code) }; })
       });
@@ -716,6 +724,6 @@ import PageHead from '../../components/PageHead.astro';
   })();
 </script>
 <Fragment slot="footer">
-  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">Data: bzu-course-catalog<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{pick(site, lang).catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
 </Fragment>
 </Base>

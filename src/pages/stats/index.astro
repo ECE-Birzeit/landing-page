@@ -1,8 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import { langOf, pick } from '../../i18n';
+import { stats } from '../../i18n/strings';
+const lang = langOf(Astro.url);
+const s = pick(stats, lang);
 ---
-<Base title="Insights · ECE Hub" description="How Birzeit University ECE students use the lab sites this semester: students, experiment pages opened, busiest hours, devices and the most-opened experiments. Updated daily." path="/stats/" ogDescription="How ECE students use the lab sites this semester. Updated daily." nav="stats" skip={{ href: "#dash", text: "Skip to the insights" }}>
+<Base title={s.title} description={s.description} path="/stats/" ogDescription={s.ogDescription} nav="stats" skip={{ href: "#dash", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
   <link rel="stylesheet" href="/assets/widgets.css">
@@ -27,7 +31,7 @@ import PageHead from '../../components/PageHead.astro';
   .pad { display: flex; flex-direction: column; gap: 20px; padding: 24px}
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
   @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-  .kpi { display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 24px; border-inline-end: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; min-width: 0 }
+  .kpi { display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 24px; border-inline-end: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 -1px; margin-inline-end: -1px; min-width: 0 }
   .kpi b { font: 500 clamp(34px, 4vw, 52px)/.95 var(--display); letter-spacing: -.03em }
   .kpi span { font: 500 13px var(--mono); color: var(--mu2) }
   .kpi small { font: 400 12px var(--mono); color: var(--mu) }
@@ -53,28 +57,28 @@ import PageHead from '../../components/PageHead.astro';
 </style>
 
 <main>
-  <PageHead title="Insights">How the lab sites are used this semester: who reads them, when and on what, from the sites' analytics. Counted again every day.</PageHead>
+  <PageHead title={s.h1}>{s.lede}</PageHead>
 
   <div class="wrap" id="dash">
 
-    <div class="status" id="status">Loading the numbers…</div>
+    <div class="status" id="status">{s.loading}</div>
 
     <div id="body" hidden>
       <div class="win">
         <div class="kpis">
-          <div class="kpi"><b id="k-students"></b><span>students</span><small id="k-students-n"></small></div>
-          <div class="kpi"><b id="k-views"></b><span>experiment pages opened</span><small>across the lab sites</small></div>
-          <div class="kpi"><b id="k-per"></b><span>experiment pages per student</span><small>pages opened ÷ students</small></div>
-          <div class="kpi"><b id="k-phone"></b><span>read on a phone or tablet</span><small id="k-phone-n"></small></div>
+          <div class="kpi"><b id="k-students"></b><span>{s.kpi.students}</span><small id="k-students-n"></small></div>
+          <div class="kpi"><b id="k-views"></b><span>{s.kpi.views}</span><small>{s.kpi.across}</small></div>
+          <div class="kpi"><b id="k-per"></b><span>{s.kpi.per}</span><small>{s.kpi.perHow}</small></div>
+          <div class="kpi"><b id="k-phone"></b><span>{s.kpi.phone}</span><small id="k-phone-n"></small></div>
         </div>
       </div>
 
       <div class="row2">
         <div class="win">
-          <div class="pad"><div class="w-title"><h2>Students per day</h2><span id="daily-note">point at a bar for the numbers</span></div><div id="w-daily"></div></div></div>
+          <div class="pad"><div class="w-title"><h2>{s.studentsPerDay}</h2><span id="daily-note">{s.pointBar}</span></div><div id="w-daily"></div></div></div>
         <div class="win">
           <div class="pad">
-            <div class="w-title"><h2>Semester</h2><span id="term"></span></div>
+            <div class="w-title"><h2>{s.semester}</h2><span id="term"></span></div>
             <div class="big"><b id="week"></b><span id="weeks"></span></div>
             <div id="w-sem"></div>
             <div class="facts" id="facts"></div>
@@ -83,21 +87,21 @@ import PageHead from '../../components/PageHead.astro';
 
       <div class="row2">
         <div class="win">
-          <div class="pad"><div class="w-title"><h2>When students read</h2><span id="heat-note"></span></div><div id="w-heat"></div></div></div>
+          <div class="pad"><div class="w-title"><h2>{s.whenRead}</h2><span id="heat-note"></span></div><div id="w-heat"></div></div></div>
         <div class="win">
           <div class="pad">
-            <div class="w-title"><h2>Devices</h2><span>students</span></div><div id="w-dev"></div>
-            <div class="sep"><div class="w-title"><h2>Students by lab</h2></div><div id="w-labs"></div></div>
+            <div class="w-title"><h2>{s.devices}</h2><span>{s.students}</span></div><div id="w-dev"></div>
+            <div class="sep"><div class="w-title"><h2>{s.byLab}</h2></div><div id="w-labs"></div></div>
           </div></div>
       </div>
 
       <div class="row11">
         <div class="win">
-          <div class="pad"><div class="w-title"><h2>Most-opened experiments</h2><span>page views</span></div><div id="w-top"></div></div></div>
+          <div class="pad"><div class="w-title"><h2>{s.topExp}</h2><span>{s.pageViews}</span></div><div id="w-top"></div></div></div>
         <div class="win">
-          <div class="pad" style="padding-bottom: 6px"><div class="w-title"><h2>Every lab</h2><span>this semester</span></div></div>
+          <div class="pad" style="padding-bottom: 6px"><div class="w-title"><h2>{s.everyLab}</h2><span>{s.thisSemester}</span></div></div>
           <div class="data-box"><table class="data">
-            <thead><tr><th>Lab</th><th>Students</th><th>Views</th><th>Experiments</th><th>Code listings</th></tr></thead>
+            <thead><tr>{s.cols.map((c) => <th>{c}</th>)}</tr></thead>
             <tbody id="labs"></tbody>
             <tfoot><tr id="labs-total"></tr></tfoot>
           </table></div>
@@ -116,49 +120,50 @@ import PageHead from '../../components/PageHead.astro';
   (function () {
     var root = document.documentElement;
 
-    var W = window.ECEWidgets, fmt = W.fmt;
+    var W = window.ECEWidgets, fmt = W.fmt, T = I18N.s;
+    function longDate(d) { return d.toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short', year: 'numeric' }); }
     var $ = function (id) { return document.getElementById(id); };
     var NAMES = { encs4110: 'Computer Design Laboratory', encs4101: 'Embedded Systems Laboratory', encs5150: 'Advanced Computer Systems Engineering Laboratory', encs5101: 'Microprocessor and Embedded Systems Laboratory' };
     function cell(tag, text, cls) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
     window.ECEWidgets.load().then(function (s) {
       var v = s && s.visitors;
-      if (!v || !v.students) { $('status').textContent = 'The visitor numbers aren’t available right now.'; return; }
+      if (!v || !v.students) { $('status').textContent = T.unavailable; return; }
       var first = v.daily && v.daily.length ? W.day(v.daily[0][0]) : null;
       var wk = W.week(v.term_dates);
       // The page head: the semester, the teaching week and when the numbers were last counted
       var counted = new Date(s.generated_at.slice(0, 10) + 'T00:00:00');
-      var pairs = [v.term ? [v.term, ''] : null, wk && wk.now <= wk.of ? [W.ordinal(wk.now), 'teaching week'] : null,
-        [counted.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), 'last counted']];
+      var pairs = [v.term ? [v.term, ''] : null, wk && wk.now <= wk.of ? [W.ordinal(wk.now), T.teachingWeek] : null,
+        [longDate(counted), T.lastCounted]];
       $('pfacts').replaceChildren.apply($('pfacts'), pairs.filter(Boolean).map(function (x) {
         var d = cell('div'); d.appendChild(cell('dt', x[1])); d.appendChild(cell('dd', x[0])); return d;
       }));
 
       W.countUp($('k-students'), v.students);
-      $('k-students-n').textContent = first ? 'unique visitors since ' + W.short(first) : '';
+      $('k-students-n').textContent = first ? L('uniqueSince', { date: W.short(first) }) : '';
       W.countUp($('k-views'), v.experiment_views);
-      W.countUp($('k-per'), +(v.experiment_views / v.students).toFixed(1), function (n) { return n.toFixed(1); });
+      W.countUp($('k-per'), +(v.experiment_views / v.students).toFixed(1), function (n) { return n.toLocaleString(I18N.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); });
       var d = v.devices || {}, tot = Object.keys(d).reduce(function (a, k) { return a + d[k]; }, 0);
       var small = (d.mobile || 0) + (d.tablet || 0);
       if (tot) W.countUp($('k-phone'), Math.round(100 * small / tot), function (n) { return Math.round(n) + '%'; }); else $('k-phone').textContent = '–';
-      $('k-phone-n').textContent = fmt(small) + ' students';
+      $('k-phone-n').textContent = L('students', { n: fmt(small) });
 
       W.daily($('w-daily'), v, 190);
-      if (first) $('daily-note').textContent = W.short(first) + ' to ' + W.short(W.day(v.daily[v.daily.length - 1][0])) + ' · point at a bar';
+      if (first) $('daily-note').textContent = L('range', { a: W.short(first), b: W.short(W.day(v.daily[v.daily.length - 1][0])) });
 
       $('term').textContent = v.term || '';
-      if (wk) { var over = wk.now > wk.of; $('week').textContent = over ? wk.of : W.ordinal(wk.now); $('weeks').textContent = over ? 'weeks taught' : 'teaching week'; }
+      if (wk) { var over = wk.now > wk.of; $('week').textContent = over ? wk.of : W.ordinal(wk.now); $('weeks').textContent = over ? T.weeksTaught : T.teachingWeek; }
       W.semester($('w-sem'), v.term_dates);
       var td = v.term_dates || {};
-      [['Teaching ends · ', td.teaching_ends], ['Exams · ', td.exams_start && td.exams_end ? W.short(W.day(td.exams_start)) + '–' + W.short(W.day(td.exams_end)) : null]].forEach(function (f) {
+      [[T.teachingEnds, td.teaching_ends], [T.exams, td.exams_start && td.exams_end ? W.short(W.day(td.exams_start)) + '–' + W.short(W.day(td.exams_end)) : null]].forEach(function (f) {
         if (f[1]) $('facts').appendChild(cell('span', f[0] + (f[1].length === 10 ? W.short(W.day(f[1])) : f[1])));
       });
-      $('facts').appendChild(cell('span', 'Dates from Ritaj’s academic calendar'));
+      $('facts').appendChild(cell('span', T.datesFrom));
 
       W.heat($('w-heat'), v, 0, 23, [0, 6, 8, 12, 16, 20, 23]);
       W.byDay($('w-heat'), v);
       var best = W.busiest(v), bd = W.busiestDay(v);
-      $('heat-note').textContent = 'page views by hour · busiest ' + W.DAYS[best[0]] + ' ' + String(best[1]).padStart(2, '0') + ':00' + (bd ? ' · busiest day ' + bd : '');
+      $('heat-note').textContent = L('heatNote', { day: W.DAYS[best[0]], h: String(best[1]).padStart(2, '0') }) + (bd ? L('busiestDay', { day: bd }) : '');
       W.devices($('w-dev'), v);
       W.labBars($('w-labs'), s.labs, 'students');
       W.top($('w-top'), v, 6);
@@ -168,23 +173,23 @@ import PageHead from '../../components/PageHead.astro';
         var tr = document.createElement('tr');
         tr.dataset.lab = l;
         var first = cell('td');
-        first.append(cell('em', '■'), ' ', cell('b', l.toUpperCase()), ' ', cell('small', NAMES[l]));
+        var nm = cell('small', NAMES[l]); nm.lang = 'en';
+        first.append(cell('em', '■'), ' ', cell('b', l.toUpperCase()), ' ', nm);
         tr.append(first, cell('td', fmt(x.students)), cell('td', fmt(x.experiment_views)), cell('td', x.experiments), cell('td', x.code_listings));
         $('labs').appendChild(tr);
       });
-      $('labs-total').append(cell('td', 'All labs'), cell('td', fmt(v.students)), cell('td', fmt(v.experiment_views)), cell('td', s.experiments), cell('td', s.code_listings));
-      $('labs-note').textContent = 'A student who uses two labs counts once in the total, so the rows add up to more than ' + fmt(v.students) + '.';
-      $('foot-note').textContent = (first ? 'Analytics on the lab sites began on ' + first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '; teaching started on ' + W.day(td.teaching_starts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '. ' : '') +
-        'Students are unique visitors as Google Analytics counts them (per browser). Page views count experiment pages only.';
+      $('labs-total').append(cell('td', T.allLabs), cell('td', fmt(v.students)), cell('td', fmt(v.experiment_views)), cell('td', s.experiments), cell('td', s.code_listings));
+      $('labs-note').textContent = L('labsNote', { n: fmt(v.students) });
+      $('foot-note').textContent = (first ? L('began', { a: longDate(first), b: longDate(W.day(td.teaching_starts)) }) : '') + T.foot;
 
       $('status').hidden = true;
       $('body').hidden = false;
       // Windows below the first screen rise in as they scroll into view
       document.querySelectorAll('#body .win').forEach(function (w) { W.reveal([w]); });
-    }).catch(function () { $('status').textContent = 'Couldn’t load the numbers. Check your connection and reload.'; });
+    }).catch(function () { $('status').textContent = T.loadFail; });
   })();
 </script>
 <Fragment slot="footer">
-  <a href="/stats.json">Data: stats.json</a>
+  <a href="/stats.json">{s.dataLink}</a>
 </Fragment>
 </Base>

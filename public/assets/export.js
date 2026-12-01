@@ -7,8 +7,15 @@
    table is the page's sections <table>, copied as it is shown (its swatches give the course colours). */
 (function () {
   var W = 2000, PAD = 48;
-  var ALL_DAYS = [['S', 'Sat'], ['U', 'Sun'], ['M', 'Mon'], ['T', 'Tue'], ['W', 'Wed'], ['R', 'Thu']];
-  var FONT = "'Switzer', ui-sans-serif, system-ui, sans-serif";
+  // Arabic pages (window.I18N from Base.astro) get Arabic day names and a mirrored image: the week runs
+  // from the right, like the page. X() and AL() turn a left-to-right position and alignment into the page's
+  var I = window.I18N, RTL = document.documentElement.dir === 'rtl';
+  var DN = I ? I.s.days : { S: 'Sat', U: 'Sun', M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu' };
+  var ALL_DAYS = ['S', 'U', 'M', 'T', 'W', 'R'].map(function (d) { return [d, DN[d]]; });
+  var FONT = "'Switzer', " + (RTL ? "'IBM Plex Sans Arabic', " : '') + "ui-sans-serif, system-ui, sans-serif";
+  function X(x) { return RTL ? W - x : x; }
+  function AL(a) { return RTL && a !== 'center' ? (a === 'left' ? 'right' : 'left') : a; }
+  function box(x, w) { return RTL ? W - x - w : x; }
 
   function hhmm(m) { return (m < 600 ? '0' : '') + Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + m % 60; }
   function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -37,7 +44,7 @@
   // The page's table as it is shown: header labels, and for each row its cells and the swatch colour
   function readTable(t) {
     if (!t) return null;
-    var head = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return { label: th.textContent.trim(), num: th.classList.contains('num') }; });
+    var head = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return { label: th.textContent.trim(), num: th.classList.contains('num'), inst: th.classList.contains('inst') }; });
     var rows = Array.prototype.map.call(t.querySelectorAll('tbody tr'), function (tr) {
       var sw = tr.querySelector('.sw');
       return { color: sw ? getComputedStyle(sw).backgroundColor : '', cells: Array.prototype.map.call(tr.children, function (td) { return td.textContent.trim(); }) };
@@ -60,16 +67,17 @@
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var c = cv.getContext('2d');
+    c.direction = RTL ? 'rtl' : 'ltr';
     var bg = token('--p'), card = token('--card'), bar = token('--bar'), ink = token('--i'), mu = token('--mu'), mu2 = token('--mu2'), line = token('--line');
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     c.textBaseline = 'alphabetic';
 
     // Title
-    c.textAlign = 'left'; c.fillStyle = ink; c.font = '600 42px ' + FONT;
-    c.fillText(fit(c, o.title || 'Timetable', W - 2 * PAD - 300), PAD, 78);
-    if (o.sub) { c.fillStyle = mu; c.font = '400 24px ' + FONT; c.fillText(fit(c, o.sub, W - 2 * PAD), PAD, 118); }
-    c.textAlign = 'right'; c.fillStyle = mu; c.font = '400 24px ' + FONT;
-    c.fillText('birzeit.me', W - PAD, 78);
+    c.textAlign = AL('left'); c.fillStyle = ink; c.font = '600 42px ' + FONT;
+    c.fillText(fit(c, o.title || (I ? I.s.img.timetable : 'Timetable'), W - 2 * PAD - 300), X(PAD), 78);
+    if (o.sub) { c.fillStyle = mu; c.font = '400 24px ' + FONT; c.fillText(fit(c, o.sub, W - 2 * PAD), X(PAD), 118); }
+    c.textAlign = AL('right'); c.fillStyle = mu; c.font = '400 24px ' + FONT;
+    c.fillText('birzeit.me', X(W - PAD), 78);
 
     // A card with a quiet header bar
     function panel(y, h, left, right) {
@@ -80,30 +88,30 @@
       c.restore();
       round(c, PAD, y, W - 2 * PAD, h, 22); c.strokeStyle = line; c.lineWidth = 2; c.stroke();
       c.font = '400 23px ' + FONT; c.fillStyle = mu;
-      c.textAlign = 'left'; c.fillText(fit(c, left, W - 2 * PAD - 520), PAD + 28, y + 36);
-      if (right) { c.textAlign = 'right'; c.fillText(right, W - PAD - 28, y + 36); }
+      c.textAlign = AL('left'); c.fillText(fit(c, left, W - 2 * PAD - 520), X(PAD + 28), y + 36);
+      if (right) { c.textAlign = AL('right'); c.fillText(right, X(W - PAD - 28), y + 36); }
     }
 
     // ---- The week
     var y0 = TOP;
-    panel(y0, weekH, o.weekTitle || o.title || 'Week', hhmm(h0 * 60) + ' – ' + hhmm(h1 * 60) + ' · ' + days[0][1] + ' – ' + days[days.length - 1][1]);
+    panel(y0, weekH, o.weekTitle || o.title || (I ? I.s.img.week : 'Week'), hhmm(h0 * 60) + ' – ' + hhmm(h1 * 60) + ' · ' + days[0][1] + ' – ' + days[days.length - 1][1]);
     var gx = PAD + 144, gr = W - PAD, gy = y0 + BAR + HEAD;
     var pw = (gr - gx) / ((h1 - h0) * 60);
-    var xOf = function (m) { return gx + (m - h0 * 60) * pw; };
+    var xOf = function (m) { return gx + (m - h0 * 60) * pw; }; // left to right; X() places it
     c.lineWidth = 2;
     for (var h = h0; h <= h1; h++) {
       var x = xOf(h * 60);
-      c.strokeStyle = line; c.beginPath(); c.moveTo(x, gy); c.lineTo(x, y0 + weekH); c.stroke();
+      c.strokeStyle = line; c.beginPath(); c.moveTo(X(x), gy); c.lineTo(X(x), y0 + weekH); c.stroke();
       c.fillStyle = mu; c.font = '400 22px ' + FONT;
-      c.textAlign = h === h0 ? 'left' : h === h1 ? 'right' : 'center';
-      c.fillText((h < 10 ? '0' : '') + h + ':00', h === h0 ? x + 8 : h === h1 ? x - 8 : x, y0 + BAR + 34);
+      c.textAlign = AL(h === h0 ? 'left' : h === h1 ? 'right' : 'center');
+      c.fillText((h < 10 ? '0' : '') + h + ':00', X(h === h0 ? x + 8 : h === h1 ? x - 8 : x), y0 + BAR + 34);
     }
     c.strokeStyle = line; c.beginPath(); c.moveTo(PAD, gy); c.lineTo(gr, gy); c.stroke();
     days.forEach(function (d, i) {
       var y = gy + ROW * i;
       if (i) { c.strokeStyle = line; c.beginPath(); c.moveTo(PAD, y); c.lineTo(gr, y); c.stroke(); }
-      c.textAlign = 'left'; c.fillStyle = mu2; c.font = '500 24px ' + FONT;
-      c.fillText(d[1], PAD + 28, y + ROW / 2 + 8);
+      c.textAlign = AL('left'); c.fillStyle = mu2; c.font = '500 24px ' + FONT;
+      c.fillText(d[1], X(PAD + 28), y + ROW / 2 + 8);
     });
 
     // Classes; meetings that overlap in time (sections of one course, in the course view) share the row
@@ -117,14 +125,14 @@
       });
       lanes[d[0]] = Math.max(1, ends.length);
     });
-    c.textAlign = 'left';
+    c.textAlign = AL('left');
     items.forEach(function (r) {
       var di = days.map(function (d) { return d[0]; }).indexOf(r.day);
       if (di < 0) return;
       var n = lanes[r.day], lh = (ROW - 16) / n;
       var bx = xOf(r.s) + 4, bw = (r.e - r.s) * pw - 8;
       var by = gy + ROW * di + 8 + lh * laneOf.get(r) + 2, bh = lh - 4;
-      round(c, bx, by, bw, bh, 12);
+      round(c, box(bx, bw), by, bw, bh, 12);
       c.save();
       c.globalAlpha = .16; c.fillStyle = r.color; c.fill();
       c.globalAlpha = 1; c.lineWidth = 2; c.strokeStyle = r.color; c.stroke();
@@ -138,7 +146,7 @@
       if (!r.inst) rows.push(['400 19px', mu, hhmm(r.s) + '–' + hhmm(r.e)]);
       rows.slice(0, Math.max(1, Math.floor((bh - 10) / gap))).forEach(function (t, k) {
         c.font = t[0] + ' ' + FONT; c.fillStyle = t[1];
-        c.fillText(fit(c, t[2], tw), tx, ty + gap * k);
+        c.fillText(fit(c, t[2], tw), X(tx), ty + gap * k);
       });
       c.restore();
     });
@@ -161,28 +169,28 @@
       // Header labels sit in the panel's bar
       c.font = '500 21px ' + FONT; c.fillStyle = mu;
       table.head.forEach(function (hd, k) {
-        c.textAlign = hd.num ? 'right' : 'left';
-        c.fillText(fit(c, hd.label, widths[k] - 24), hd.num ? xs[k + 1] - 24 : xs[k], ty0 + 36);
+        c.textAlign = AL(hd.num ? 'right' : 'left');
+        c.fillText(fit(c, hd.label, widths[k] - 24), X(hd.num ? xs[k + 1] - 24 : xs[k]), ty0 + 36);
       });
       table.rows.forEach(function (r, i) {
         var ry = ty0 + BAR + TROW * i;
         if (i) { c.strokeStyle = line; c.lineWidth = 2; c.beginPath(); c.moveTo(PAD, ry); c.lineTo(W - PAD, ry); c.stroke(); }
         r.cells.forEach(function (cell, k) {
           var x = xs[k], max = widths[k] - 24;
-          var isInst = /instructor/i.test(table.head[k].label);
-          c.textAlign = table.head[k].num ? 'right' : 'left';
+          var isInst = table.head[k].inst || /instructor/i.test(table.head[k].label);
+          c.textAlign = AL(table.head[k].num ? 'right' : 'left');
           c.font = (k === 0 ? '600 21px ' : isInst ? '600 21px ' : '400 21px ') + FONT;
           c.fillStyle = k === 0 || isInst ? ink : mu2;
           if (k === 0 && r.color && cell) {
-            round(c, x, ry + TROW / 2 - 8, 16, 16, 4); c.fillStyle = r.color; c.fill();
+            round(c, box(x, 16), ry + TROW / 2 - 8, 16, 16, 4); c.fillStyle = r.color; c.fill();
             c.fillStyle = ink; x += 26; max -= 26;
           }
-          c.fillText(fit(c, cell, max), table.head[k].num ? xs[k + 1] - 24 : x, ry + TROW / 2 + 8);
+          c.fillText(fit(c, cell, max), X(table.head[k].num ? xs[k + 1] - 24 : x), ry + TROW / 2 + 8);
         });
       });
     }
 
-    if (o.note) { c.textAlign = 'left'; c.fillStyle = mu; c.font = '400 21px ' + FONT; c.fillText(fit(c, o.note, W - 2 * PAD), PAD, H - 36); }
+    if (o.note) { c.textAlign = AL('left'); c.fillStyle = mu; c.font = '400 21px ' + FONT; c.fillText(fit(c, o.note, W - 2 * PAD), X(PAD), H - 36); }
     return cv;
   }
 
@@ -199,7 +207,9 @@
       }, 'image/png');
     };
     // Wait for Switzer so the canvas doesn't fall back to the system font
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 42px Switzer'), document.fonts.load('400 21px Switzer'), document.fonts.load('700 22px Switzer'), document.fonts.load('500 21px Switzer')]).then(go, go);
+    var fonts = ['600 42px', '400 21px', '700 22px', '500 21px'].map(function (f) { return document.fonts && document.fonts.load(f + ' Switzer'); });
+    if (RTL && document.fonts) fonts = fonts.concat(['400 21px', '500 24px', '600 42px'].map(function (f) { return document.fonts.load(f + " 'IBM Plex Sans Arabic'", 'ع'); }));
+    if (document.fonts && document.fonts.load) Promise.all(fonts).then(go, go);
     else go();
   }
 
@@ -220,8 +230,9 @@
   // Copy the page's address (it always holds the current choice) and say so on the button for a moment
   function copyLink(button, label) {
     var done = function (t) { button.textContent = t; setTimeout(function () { button.textContent = label; }, 1600); };
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { done('Copied'); }, function () { done('Copy it from the address bar'); });
-    else done('Copy it from the address bar');
+    var ok = I ? I.s.copied : 'Copied', bar = I ? I.s.copyFromBar : 'Copy it from the address bar';
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { done(ok); }, function () { done(bar); });
+    else done(bar);
   }
 
   window.WeekImage = { save: save, draw: draw, printing: printing, copyLink: copyLink };

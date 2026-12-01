@@ -52,8 +52,8 @@
 /* Semester: teaching so far in green, the exam weeks hatched */
 .w-sem { display: flex; flex-direction: column; gap: 12px}
 .w-sem .track { position: relative; height: 10px; border-radius: 5px; background: var(--soft); overflow: hidden }
-.w-sem .track i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ok) }
-.w-sem .track b { position: absolute; top: 0; bottom: 0; right: 0; background: var(--line2) }
+.w-sem .track i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; background: var(--ok) }
+.w-sem .track b { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; background: var(--line2) }
 .w-sem .axis { display: flex; justify-content: space-between; gap: 12px; font: 400 12px var(--mono); color: var(--mu) }
 
 /* ---- Motion ----------------------------------------------------------------------------------
@@ -87,3 +87,5 @@
 /* On a phone each column is ~34px: put the day above its total instead of beside it */
 @media (max-width: 560px) { .w-days { gap: 8px} .w-days span { flex-direction: column; gap: 2px } }
 .w-title h2, .w-title h3 { margin: 0; font: 600 16px var(--display); letter-spacing: -.01em }
+/* Bars grow from where the line starts: the right edge in Arabic */
+[dir=rtl] .w-anim .w-track i, [dir=rtl] .w-anim .stack i, [dir=rtl] .w-anim .track i { transform-origin: right }

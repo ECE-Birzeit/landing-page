@@ -4,6 +4,8 @@
 // slot, add to <head> through slot="head", and add footer links through slot="footer".
 import { execSync } from 'node:child_process';
 import Jump from '../components/Jump.astro';
+import { langOf, localPath, basePath, LOCALE, pick, type Lang } from '../i18n';
+import { site, common } from '../i18n/strings';
 import '../styles/wa.css';
 import '../styles/base.css';
 
@@ -17,28 +19,34 @@ interface Props {
   skip?: { href: string; text: string };
   brandHref?: string;
   showUpdated?: boolean;
+  // The page's own strings for its script (a `js` group from strings.ts, already in this language)
+  i18n?: Record<string, unknown>;
 }
 
 const {
   title, description, ogDescription = description, ogImageAlt, path, nav = '',
-  skip, brandHref = '/', showUpdated = false
+  skip, brandHref = '/', showUpdated = false, i18n = {}
 } = Astro.props;
-const url = new URL(path, Astro.site).href;
+// English at the page's path, Arabic under /ar/; `path` is always the English one
+const lang: Lang = langOf(Astro.url);
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
+const t = pick(site, lang);
+const here = localPath(lang, path), twin = localPath(other, basePath(path));
+const url = new URL(here, Astro.site).href;
+const alt = (l: Lang) => new URL(localPath(l, path), Astro.site).href;
+// What the page's script reads: window.I18N.s holds the shared strings and the page's own; L(key, vars)
+// fills one in, picking the plural form for vars.n
+const client = { lang, locale: LOCALE[lang], s: { ...pick(common, lang), ...i18n } };
+const clientJson = JSON.stringify(client).replace(/</g, '\\u003c');
 
 // The footer date is the date of the latest commit, read when the site is built
 let updated = '';
 try { updated = execSync('git log -1 --format=%cs').toString().trim(); } catch { updated = new Date().toISOString().slice(0, 10); }
 
-const links = [
-  { href: '/labs/', label: 'Labs', id: 'labs' },
-  { href: '/schedules/', label: 'Schedules', id: 'schedules' },
-  { href: '/timetable/', label: 'Timetable', id: 'timetable' },
-  { href: '/calendar/', label: 'Calendar', id: 'calendar' },
-  { href: '/stats/', label: 'Insights', id: 'stats' }
-];
+const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const).map((id) => ({ href: localPath(lang, '/' + id + '/'), label: t.nav[id], id }));
 ---
 <!DOCTYPE html>
-<html lang="en" class="wa-theme-default wa-palette-default">
+<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} class="wa-theme-default wa-palette-default">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,6 +56,7 @@ const links = [
 <meta property="og:description" content={ogDescription}>
 <meta property="og:url" content={url}>
 <meta property="og:type" content="website">
+<meta property="og:locale" content={t.ogLocale}>
 <meta property="og:site_name" content="ECE Hub">
 <meta property="og:image" content="https://birzeit.me/og.png">
 <meta property="og:image:width" content="1200">
@@ -55,12 +64,38 @@ const links = [
 {ogImageAlt && <meta property="og:image:alt" content={ogImageAlt}>}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href={url}>
+<link rel="alternate" hreflang="en" href={alt('en')}>
+<link rel="alternate" hreflang="ar" href={alt('ar')}>
+<link rel="alternate" hreflang="x-default" href={alt('en')}>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@1&display=swap">
+{lang === 'ar' && <>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+</>}
+<script is:inline define:vars={{ lang, twin }}>
+  // The language the visitor chose last time wins over the link they followed: go to the same page in it
+  try {
+    var want = localStorage.getItem('ece-lang');
+    if (want && want !== lang && (want === 'en' || want === 'ar')) location.replace(twin + location.search + location.hash);
+  } catch (e) {}
+</script>
+<script is:inline set:html={`window.I18N = ${clientJson};
+  I18N.pr = new Intl.PluralRules(I18N.locale);
+  window.L = function (k, v) {
+    var s = I18N.s[k];
+    if (s == null) return k;
+    if (typeof s === 'object') s = s[I18N.pr.select(v && typeof v.n === 'number' ? v.n : 0)] || s.other;
+    return String(s).replace(/[{]([A-Za-z]+)[}]/g, function (m, x) {
+      var y = v && v[x];
+      return y == null ? m : typeof y === 'number' ? y.toLocaleString(I18N.locale) : y;
+    });
+  };`} />
 <slot name="head" />
 <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-K834Q72PP9"></script>
 <script is:inline>
@@ -84,15 +119,18 @@ const links = [
 
 <header>
   <div class="wrap">
-    <a class="brand" href={brandHref}><b>ECE Hub</b><span>Birzeit University</span></a>
-    <nav aria-label="Primary">
+    <a class="brand" href={brandHref.startsWith('#') ? brandHref : localPath(lang, brandHref)}><b>ECE Hub</b><span>{t.brandSub}</span></a>
+    <nav aria-label={t.navLabel}>
       {links.map((l) => <a href={l.href} aria-current={nav === l.id ? 'page' : undefined}>{l.label}</a>)}
     </nav>
+    <div class="tools">
     <Jump />
-    <button type="button" class="theme" role="switch" aria-checked="false" aria-label="Dark theme" title="Toggle dark theme">
+    <a class="lang" href={twin} hreflang={other} lang={other} data-lang={other} aria-label={t.otherLabel} title={t.otherLabel}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c-1.9 1.7-2.8 3.8-2.8 6.25S6.1 12.55 8 14.25M8 1.75c1.9 1.7 2.8 3.8 2.8 6.25S9.9 12.55 8 14.25"/></svg><span class="long">{t.other}</span><span class="short" aria-hidden="true">{t.otherShort}</span></a>
+    <button type="button" class="theme" role="switch" aria-checked="false" aria-label={t.theme} title={t.themeTitle}>
       <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></svg>
       <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
     </button>
+    </div>
   </div>
 </header>
 
@@ -119,18 +157,26 @@ const links = [
     });
     mq.addEventListener('change', function (e) { if (!chosen) apply(e.matches ? 'dark' : 'light', true); });
   })();
+  // The language switch: remember the choice and open the same page in the other language, keeping what
+  // the page has chosen (its ?query) and where it was (#hash)
+  document.querySelector('header .lang').addEventListener('click', function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    try { localStorage.setItem('ece-lang', this.dataset.lang); } catch (err) {}
+    location.href = this.getAttribute('href') + location.search + location.hash;
+  });
 </script>
 
 <footer>
   <div class="wrap">
     <span class="grp">
-      <span class="dept">Electrical &amp; Computer Engineering, Birzeit University</span>
-      <span>Developed by <a href="https://mabushelbaia.com" target="_blank" rel="noopener">Mohammad Abu-Shelbaia<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a></span>
+      <span class="dept" set:html={t.dept} />
+      <span>{t.developedBy} <a href="https://mabushelbaia.com" target="_blank" rel="noopener">Mohammad Abu-Shelbaia<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a></span>
     </span>
     <span class="grp">
       <slot name="footer" />
       <a href="https://github.com/ECE-Birzeit" target="_blank" rel="noopener">GitHub<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
-      {showUpdated && <span class="date">Updated <time id="updated" datetime={updated}>{new Date(updated + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time></span>}
+      {showUpdated && <span class="date">{t.updated} <time id="updated" datetime={updated}>{new Date(updated + 'T12:00:00').toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' })}</time></span>}
     </span>
   </div>
 </footer>
