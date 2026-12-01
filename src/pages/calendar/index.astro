@@ -1,8 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import { langOf, pick, localizeLinks } from '../../i18n';
+import { calendar, site } from '../../i18n/strings';
+const lang = langOf(Astro.url);
+const s = pick(calendar, lang);
 ---
-<Base title="Academic calendar · ECE Hub" description="Birzeit University's academic calendar: holidays, add/drop and withdrawal deadlines, make-up days and exam periods for every semester, from Ritaj, checked daily. Add it to your own calendar." path="/calendar/" ogDescription="Holidays, deadlines, make-up days and exams at Birzeit University, from Ritaj's academic calendar." nav="calendar" skip={{ href: "#list", text: "Skip to the dates" }}>
+<Base title={s.title} description={s.description} path="/calendar/" ogDescription={s.ogDescription} nav="calendar" skip={{ href: "#list", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 </Fragment>
@@ -92,41 +96,41 @@ import PageHead from '../../components/PageHead.astro';
 </style>
 
 <main id="main">
-  <PageHead title="Academic calendar">Holidays, deadlines, make-up days and exams for every semester at Birzeit University, from Ritaj's academic calendar and checked every day. To plan your classes, use the <a href="/timetable/">timetable builder</a>.</PageHead>
+  <PageHead title={s.h1}><Fragment set:html={localizeLinks(s.lede, lang)} /></PageHead>
 
   <div class="wrap">
     <div class="tools">
-      <div class="kinds" role="group" aria-label="Show">
-        <wa-button appearance="outlined" class="seg" data-show="all" aria-pressed="true">All dates</wa-button>
-        <wa-button appearance="outlined" class="seg" data-show="holiday" aria-pressed="false" style="--kc:var(--k-holiday)"><span slot="start" class="k" aria-hidden="true"></span>Days off</wa-button>
-        <wa-button appearance="outlined" class="seg" data-show="deadline" aria-pressed="false" style="--kc:var(--k-deadline)"><span slot="start" class="k" aria-hidden="true"></span>Deadlines</wa-button>
-        <wa-button appearance="outlined" class="seg" data-show="exams" aria-pressed="false" style="--kc:var(--k-exams)"><span slot="start" class="k" aria-hidden="true"></span>Exams</wa-button>
-        <wa-button appearance="outlined" class="seg" data-show="swap" aria-pressed="false" style="--kc:var(--k-swap)"><span slot="start" class="k" aria-hidden="true"></span>Make-up days</wa-button>
+      <div class="kinds" role="group" aria-label={s.show}>
+        <wa-button appearance="outlined" class="seg" data-show="all" aria-pressed="true">{s.kinds.all}</wa-button>
+        <wa-button appearance="outlined" class="seg" data-show="holiday" aria-pressed="false" style="--kc:var(--k-holiday)"><span slot="start" class="k" aria-hidden="true"></span>{s.kinds.holiday}</wa-button>
+        <wa-button appearance="outlined" class="seg" data-show="deadline" aria-pressed="false" style="--kc:var(--k-deadline)"><span slot="start" class="k" aria-hidden="true"></span>{s.kinds.deadline}</wa-button>
+        <wa-button appearance="outlined" class="seg" data-show="exams" aria-pressed="false" style="--kc:var(--k-exams)"><span slot="start" class="k" aria-hidden="true"></span>{s.kinds.exams}</wa-button>
+        <wa-button appearance="outlined" class="seg" data-show="swap" aria-pressed="false" style="--kc:var(--k-swap)"><span slot="start" class="k" aria-hidden="true"></span>{s.kinds.swap}</wa-button>
       </div>
       <div class="picks">
-        <wa-select id="year" aria-label="Academic year" hidden></wa-select>
-        <wa-select id="term" aria-label="Semester"></wa-select>
+        <wa-select id="year" aria-label={s.year} hidden></wa-select>
+        <wa-select id="term" aria-label={s.semester}></wa-select>
       </div>
     </div>
 
     <div class="cols">
       <div class="win" id="list">
-        <div class="bar"><span class="t" id="file">Academic calendar</span><span class="r"><wa-button appearance="outlined" size="s" class="seg" id="past" aria-pressed="false">Past dates</wa-button></span></div>
-        <div id="rows"><div class="status">Loading the calendar…</div></div>
+        <div class="bar"><span class="t" id="file">{s.file}</span><span class="r"><wa-button appearance="outlined" size="s" class="seg" id="past" aria-pressed="false">{s.past}</wa-button></span></div>
+        <div id="rows"><div class="status">{s.loading}</div></div>
       </div>
 
       <div class="side">
         <div class="soon" id="soon" hidden>
-          <div class="soon-top"><span>Next on the calendar</span><span id="today"></span></div>
+          <div class="soon-top"><span>{s.next}</span><span id="today"></span></div>
           <div class="soon-n"><b id="soon-n"></b><span id="soon-l"></span></div>
           <div class="soon-what" id="soon-what"></div>
         </div>
         <div class="win" id="after-win" hidden>
-          <div class="bar"><span class="t">After that</span></div>
+          <div class="bar"><span class="t">{s.afterThat}</span></div>
           <ol class="next" id="next"></ol>
         </div>
-        <wa-button appearance="outlined" id="ics" disabled>Add these dates to my calendar</wa-button>
-        <wa-button appearance="outlined" size="s" class="seg" id="staff" aria-pressed="false">Include dates for academic staff</wa-button>
+        <wa-button appearance="outlined" id="ics" disabled>{s.ics}</wa-button>
+        <wa-button appearance="outlined" size="s" class="seg" id="staff" aria-pressed="false">{s.staff}</wa-button>
         <p class="note" id="src"></p>
       </div>
     </div>
@@ -140,15 +144,16 @@ import PageHead from '../../components/PageHead.astro';
     // calendar.json: per academic year, each event's date (and end), kind, English title, Ritaj's Arabic
     // text, and the semester it belongs to
     var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
-    var KIND = { holiday: 'Day off', deadline: 'Deadline', exams: 'Exams', term: 'Teaching', swap: 'Make-up day', remote: 'Online teaching', staff: 'Staff', ceremony: 'Ceremony', other: '' };
+    var T = I18N.s, AR = I18N.lang === 'ar';
+    var KIND = T.kind;
     var GROUP = { holiday: 'holiday', deadline: 'deadline', exams: 'exams', term: 'exams', swap: 'swap', remote: 'swap' };
-    var SEM = { '1': 'First semester', '2': 'Second semester', '3': 'Summer session' };
+    var SEM = T.sem;
     var $ = function (id) { return document.getElementById(id); };
     var cal = null, years = [], state = { show: 'all', year: null, term: '', past: false, staff: false };
 
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function day(iso) { return new Date(iso + 'T12:00:00'); }
-    function fmt(iso, o) { return day(iso).toLocaleDateString('en-GB', o); }
+    function fmt(iso, o) { return day(iso).toLocaleDateString(I18N.locale, o); }
     // Today in Birzeit, whatever the visitor's clock says
     function today() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
     function daysTo(iso) { return Math.round((day(iso) - day(today())) / 864e5); }
@@ -157,12 +162,14 @@ import PageHead from '../../components/PageHead.astro';
     }
     function away(e) {
       var t = today(), d = daysTo(e.date);
-      if (e.date <= t) return e.end && e.end > t ? 'until ' + fmt(e.end, { day: 'numeric', month: 'short' }) : 'today';
-      return d === 1 ? 'tomorrow' : d < 60 ? 'in ' + d + ' days' : 'in ' + Math.round(d / 7) + ' weeks';
+      if (e.date <= t) return e.end && e.end > t ? L('until', { date: fmt(e.end, { day: 'numeric', month: 'short' }) }) : T.today;
+      return d === 1 ? T.tomorrow : L('inDays', { days: d < 60 ? L('day', { n: d }) : L('week', { n: Math.round(d / 7) }) });
     }
     function semShort(term) { return term ? SEM[term.slice(-1)] : ''; }
     function kc(e) { return 'var(--k-' + (KIND[e.kind] === undefined ? 'other' : e.kind) + ')'; }
-    function title(e) { return e.title || e.ar; }
+    // Arabic pages show Ritaj's own Arabic for each date, with the English under it
+    function title(e) { return AR ? e.ar || e.title : e.title || e.ar; }
+    function second(e) { return AR ? (e.ar && e.title ? e.title : '') : (e.title ? e.ar : ''); }
 
     // ?show=holiday&term=1262 makes a view shareable
     function readUrl() {
@@ -207,26 +214,26 @@ import PageHead from '../../components/PageHead.astro';
       $('staff').setAttribute('aria-pressed', state.staff ? 'true' : 'false');
       var t = today(), list = shown(cal.years[state.year].events);
       var visible = list.filter(function (e) { return state.past || (e.end || e.date) >= t; });
-      $('file').textContent = state.year + (state.term ? ' · ' + semShort(state.term) : '') + ' · ' + visible.length + (visible.length === 1 ? ' date' : ' dates');
+      $('file').textContent = state.year + (state.term ? ' · ' + semShort(state.term) : '') + ' · ' + L('date', { n: visible.length });
 
       if (!visible.length) {
-        $('rows').innerHTML = '<div class="status">' + (list.length ? 'Nothing more this year. Press “Past dates” to see the ones already gone.' : 'No dates of this kind.') + '</div>';
+        $('rows').innerHTML = '<div class="status">' + (list.length ? T.nothingMore : T.noneKind) + '</div>';
       } else {
         var html = '', month = null, marked = false;
         visible.forEach(function (e) {
           var m = e.date.slice(0, 7);
-          if (state.past && !marked && (e.end || e.date) >= t) { html += '<div class="today">Today · ' + fmt(t, { weekday: 'short', day: 'numeric', month: 'short' }) + '</div>'; marked = true; month = null; }
+          if (state.past && !marked && (e.end || e.date) >= t) { html += '<div class="today">' + L('todayRow', { date: fmt(t, { weekday: 'short', day: 'numeric', month: 'short' }) }) + '</div>'; marked = true; month = null; }
           if (m !== month) {
             month = m;
             var n = visible.filter(function (x) { return x.date.slice(0, 7) === m; }).length;
-            html += '<div class="month">' + fmt(e.date, { month: 'long', year: 'numeric' }) + '<small>' + n + (n === 1 ? ' date' : ' dates') + '</small></div>';
+            html += '<div class="month">' + fmt(e.date, { month: 'long', year: 'numeric' }) + '<small>' + L('date', { n: n }) + '</small></div>';
           }
           var past = (e.end || e.date) < t, now = !past && e.date <= t;
-          var meta = [KIND[e.kind], e.end ? when(e) : fmt(e.date, { weekday: 'long' }), e.term && !state.term ? semShort(e.term) : '', e.expected ? 'expected' : ''].filter(Boolean).join(' · ');
+          var meta = [KIND[e.kind], e.end ? when(e) : fmt(e.date, { weekday: 'long' }), e.term && !state.term ? semShort(e.term) : '', e.expected ? T.expected : ''].filter(Boolean).join(' · ');
           html += '<div class="ev' + (past ? ' past' : now ? ' now' : '') + '" style="--kc:' + kc(e) + '">' +
             '<div class="day" aria-hidden="true"><b>' + fmt(e.date, { day: 'numeric' }) + '</b><small>' + fmt(e.date, { month: 'short' }) + '</small></div>' +
             '<div class="what"><b><span class="k" aria-hidden="true"></span>' + esc(title(e)) + '</b><span class="meta">' + esc(meta) + '</span>' +
-            (e.title ? '<span class="ar" lang="ar" dir="rtl">' + esc(e.ar) + '</span>' : '') + '</div>' +
+            (second(e) ? '<span class="ar"' + (AR ? ' lang="en"' : ' lang="ar" dir="rtl"') + '>' + esc(second(e)) + '</span>' : '') + '</div>' +
             '<span class="away">' + (past ? '' : esc(away(e))) + '</span></div>';
         });
         $('rows').innerHTML = html;
@@ -242,10 +249,10 @@ import PageHead from '../../components/PageHead.astro';
       if (first) {
         var d = Math.max(0, daysTo(first.date));
         $('today').textContent = fmt(t, { weekday: 'short', day: 'numeric', month: 'short' });
-        $('soon-n').textContent = d || 'Today';
-        $('soon-l').innerHTML = d ? (d === 1 ? 'day' : 'days') + '<br>to go' : (first.end ? 'until ' + esc(fmt(first.end, { day: 'numeric', month: 'short' })) : '');
+        $('soon-n').textContent = d ? d.toLocaleString(I18N.locale) : T.todayBig;
+        $('soon-l').innerHTML = d ? L('toGo', { n: d }) : (first.end ? esc(L('until', { date: fmt(first.end, { day: 'numeric', month: 'short' }) })) : '');
         $('soon-what').style.setProperty('--kc', kc(first));
-        $('soon-what').innerHTML = '<span class="k" aria-hidden="true"></span><div><b>' + esc(title(first)) + '</b><small>' + esc(when(first) + (first.expected ? ' · expected' : '')) + '</small></div>';
+        $('soon-what').innerHTML = '<span class="k" aria-hidden="true"></span><div><b>' + esc(title(first)) + '</b><small>' + esc(when(first) + (first.expected ? ' · ' + T.expected : '')) + '</small></div>';
       }
       var rest = next.slice(1, 5);
       $('after-win').hidden = !rest.length;
@@ -286,7 +293,7 @@ import PageHead from '../../components/PageHead.astro';
       var terms = {}, y0 = String(+state.year.slice(0, 4) - 1900);
       cal.years[state.year].events.forEach(function (e) { if (e.term && e.term.slice(0, 3) === y0) terms[e.term] = 1; });
       if (!terms[state.term]) state.term = '';
-      $('term').innerHTML = '<wa-option value="all">All semesters</wa-option>' + Object.keys(terms).sort().map(function (t) { return '<wa-option value="' + t + '">' + esc(semShort(t)) + '</wa-option>'; }).join('');
+      $('term').innerHTML = '<wa-option value="all">' + T.allSems + '</wa-option>' + Object.keys(terms).sort().map(function (t) { return '<wa-option value="' + t + '">' + esc(semShort(t)) + '</wa-option>'; }).join('');
       $('term').value = state.term || 'all';
     }
 
@@ -294,7 +301,7 @@ import PageHead from '../../components/PageHead.astro';
     function facts() {
       var ev = cal.years[state.year].events;
       var count = function (k) { return ev.filter(function (e) { return e.kind === k; }).length; };
-      $('pfacts').innerHTML = [[state.year, 'academic year'], [count('holiday'), 'holidays'], [count('swap'), 'make-up days'], [count('deadline'), 'deadlines']].map(function (p) {
+      $('pfacts').innerHTML = [[state.year, T.facts.year], [count('holiday'), T.facts.holidays], [count('swap'), T.facts.swaps], [count('deadline'), T.facts.deadlines]].map(function (p) {
         return '<div><dt>' + esc(p[1]) + '</dt><dd>' + esc(p[0]) + '</dd></div>';
       }).join('');
     }
@@ -311,15 +318,15 @@ import PageHead from '../../components/PageHead.astro';
       $('year').hidden = years.length < 2;
       fillTerms();
       facts();
-      $('src').innerHTML = 'From Ritaj’s <a href="' + esc(d.years[state.year].source) + '" target="_blank" rel="noopener">public academic calendar</a>. Dates marked expected depend on the moon and can move by a day.';
-      $('updated').textContent = 'Last change ' + fmt(d.updated_at.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' }) + ' · checked against Ritaj every day';
+      $('src').innerHTML = L('src', { url: esc(d.years[state.year].source) });
+      $('updated').textContent = L('updated', { date: fmt(d.updated_at.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' }) });
       render();
     }).catch(function () {
-      $('rows').innerHTML = '<div class="status">Couldn’t load the calendar. Check your connection and reload.</div>';
+      $('rows').innerHTML = '<div class="status">' + T.loadFail + '</div>';
     });
   })();
 </script>
 <Fragment slot="footer">
-  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">Data: bzu-course-catalog<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{pick(site, lang).catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
 </Fragment>
 </Base>

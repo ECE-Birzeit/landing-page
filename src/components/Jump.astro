@@ -2,39 +2,41 @@
 // Jump (⌘K / Ctrl+K, or /): one box that finds any page, lab, course, instructor or room and goes
 // there. Pages and labs are there at once; courses, instructors and rooms come from the same
 // bzu-course-catalog file the schedules use, loaded the first time the box opens.
+import { langOf, pick } from '../i18n';
+import { common } from '../i18n/strings';
+const t = pick(common.jump, langOf(Astro.url));
 ---
 <button type="button" class="jump-btn" id="jump-open" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
   <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-  <span class="jump-label">Search</span>
+  <span class="jump-label">{t.search}</span>
   <kbd class="jump-key" aria-hidden="true">⌘K</kbd>
 </button>
 
-<wa-dialog id="jump" label="Jump to a page, lab, course, instructor or room" without-header light-dismiss>
+<wa-dialog id="jump" label={t.label} without-header light-dismiss>
   <div class="jump-field">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
     <input id="jump-q" type="text" role="combobox" aria-expanded="true" aria-controls="jump-list" aria-autocomplete="list"
-      aria-label="Course, instructor, room or lab" placeholder="Course, instructor, room or lab" autocomplete="off" spellcheck="false">
+      aria-label={t.placeholder} placeholder={t.placeholder} autocomplete="off" spellcheck="false">
     <kbd aria-hidden="true">Esc</kbd>
   </div>
-  <ul id="jump-list" role="listbox" aria-label="Results"></ul>
+  <ul id="jump-list" role="listbox" aria-label={t.results}></ul>
   <div class="jump-foot" aria-hidden="true">
-    <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
-    <span><kbd>↵</kbd> open</span>
-    <span class="jump-alt"><kbd class="jump-mod">⌘</kbd><kbd>↵</kbd> add a course to your schedule</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd> {t.move}</span>
+    <span><kbd>↵</kbd> {t.open}</span>
+    <span class="jump-alt"><kbd class="jump-mod">⌘</kbd><kbd>↵</kbd> {t.addCourse}</span>
     <span class="jump-note" id="jump-note"></span>
   </div>
 </wa-dialog>
 
 <style is:global>
   /* The header button */
-  .jump-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--mu2); font: 400 14px var(--sans); cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease) }
+  .jump-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding-block: 0; padding-inline: 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--mu2); font: 400 14px var(--sans); cursor: pointer; transition: color .15s var(--ease), border-color .15s var(--ease) }
   .jump-btn:hover { color: var(--i); border-color: var(--line2) }
   .jump-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round }
   .jump-btn .jump-label { margin-inline-end: 12px }
   kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 500 11px/1 var(--sans); color: var(--mu) }
   @media (max-width: 640px) {
-    header .wrap .jump-btn { order: 2; margin-inline-start: auto; padding: 0; width: 40px; justify-content: center }
-    header .wrap .theme { margin-inline-start: 0 }
+    header .wrap .jump-btn { padding: 0; width: 40px; justify-content: center }
     .jump-btn .jump-label, .jump-btn .jump-key { display: none }
   }
 
@@ -66,6 +68,12 @@
   const RECENT = 'ece-jump-recent';
   const KIND_ORDER = { Page: 0, Lab: 1, Course: 2, Instructor: 3, Room: 4 };
   type Item = { kind: string; title: string; sub: string; url: string; alt?: string; external?: boolean; hay: string; t: string };
+  // Strings from strings.ts (common.jump, set by Base.astro); site links get /ar/ in front on Arabic pages
+  const I18N = (window as any).I18N, J = I18N.s.jump;
+  const plural = (forms: Record<string, string>, n: number) => (forms[I18N.pr.select(n)] || forms.other).replace('{n}', n.toLocaleString(I18N.locale));
+  const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
+  const P = I18N.lang === 'ar' ? '/ar' : '';
+  const local = (u: string) => (u.startsWith('/') && !u.startsWith('//') ? P + u : u);
 
   const $ = (id: string) => document.getElementById(id)!;
   const dialog = $('jump') as HTMLElement & { open: boolean };
@@ -82,21 +90,15 @@
     ({ kind, title, sub, url, hay: norm(title + ' ' + sub), t: norm(title), ...extra });
   const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
-  const items: Item[] = [
-    make('Page', 'Home', 'ECE Hub', '/'),
-    make('Page', 'All labs', 'Every lab manual, with filters', '/labs/'),
-    make('Page', 'Weekly schedules', 'Any instructor, course or room', '/schedules/'),
-    make('Page', 'Timetable builder', 'Every combination of sections with no overlapping classes', '/timetable/'),
-    make('Page', 'Academic calendar', 'Holidays, deadlines, make-up days and exams', '/calendar/'),
-    make('Page', 'Insights', 'How the lab sites are used', '/stats/')
-  ];
+  // Links are kept without the /ar/ (so a recent choice works in either language) and get it on the way out
+  const items: Item[] = ['/', '/labs/', '/schedules/', '/timetable/', '/calendar/', '/stats/'].map((u, i) => make('Page', J.pages[i][0], J.pages[i][1], u));
   let loading: Promise<void> | null = null;
   let shown: Item[] = [];
   let at = 0;
 
   function load() {
     if (loading) return loading;
-    note.textContent = 'Loading the catalog…';
+    note.textContent = J.loading;
     const labs = fetch('/labs/labs.json').then((r) => r.json()).then((ls: any[]) => {
       ls.forEach((l) => items.push(make('Lab', l.code + ' ' + l.name, l.platform || '', l.url, { external: true })));
     }).catch(() => {});
@@ -120,17 +122,22 @@
       });
       inst.forEach((cs, name) => {
         const codes = [...cs].sort();
-        items.push(make('Instructor', name, codes.slice(0, 3).join(', ') + (codes.length > 3 ? ' and ' + (codes.length - 3) + ' more' : ''), '/schedules/?dept=all&view=instructor&q=' + encodeURIComponent(name)));
+        const list = codes.slice(0, 3).join(', ');
+        items.push(make('Instructor', name, codes.length > 3 ? fill(J.more, { list, n: String(codes.length - 3) }) : list, '/schedules/?dept=all&view=instructor&q=' + encodeURIComponent(name)));
       });
-      rooms.forEach((n, room) => items.push(make('Room', room, n + (n === 1 ? ' class a week' : ' classes a week'), '/schedules/?view=room&q=' + encodeURIComponent(room))));
+      rooms.forEach((n, room) => items.push(make('Room', room, plural(J.classesWeek, n), '/schedules/?view=room&q=' + encodeURIComponent(room))));
       note.textContent = d.name;
-    }).catch(() => { note.textContent = 'Courses, instructors and rooms could not load'; });
+    }).catch(() => { note.textContent = J.failed; });
     loading = Promise.all([labs, catalog]).then(() => { render(); });
     return loading;
   }
 
   function recent(): Item[] {
-    try { return (JSON.parse(localStorage.getItem(RECENT) || '[]') as Item[]).slice(0, 5); } catch { return []; }
+    // A page opened in the other language comes back under this language's name
+    try {
+      return (JSON.parse(localStorage.getItem(RECENT) || '[]') as Item[]).slice(0, 5)
+        .map((r) => r.kind === 'Page' ? items.find((it) => it.kind === 'Page' && it.url === r.url) || r : r);
+    } catch { return []; }
   }
   function remember(it: Item) {
     try { localStorage.setItem(RECENT, JSON.stringify([it, ...recent().filter((r) => r.url !== it.url)].slice(0, 5))); } catch {}
@@ -157,19 +164,19 @@
     if (!q) {
       const r = recent();
       shown = r.concat(items.filter((it) => it.kind === 'Page' || it.kind === 'Lab').filter((it) => !r.some((x) => x.url === it.url)));
-      html = (r.length ? '<li class="jump-group" role="presentation">Recent</li>' + r.map(row).join('') : '') +
-        '<li class="jump-group" role="presentation">Go to</li>' + shown.slice(r.length).map((it, i) => row(it, i + r.length)).join('');
+      html = (r.length ? '<li class="jump-group" role="presentation">' + J.recent + '</li>' + r.map(row).join('') : '') +
+        '<li class="jump-group" role="presentation">' + J.goTo + '</li>' + shown.slice(r.length).map((it, i) => row(it, i + r.length)).join('');
     } else {
       shown = search(q);
-      html = shown.length ? shown.map(row).join('') : '<li class="empty" role="presentation">' + (loading && note.textContent?.startsWith('Loading') ? 'Loading the catalog…' : 'Nothing matches “' + esc(q) + '”') + '</li>';
+      html = shown.length ? shown.map(row).join('') : '<li class="empty" role="presentation">' + (loading && note.textContent === J.loading ? J.loading : fill(J.nothing, { q: esc(q) })) + '</li>';
     }
     at = Math.min(at, Math.max(0, shown.length - 1));
     list.innerHTML = html;
     mark();
   }
   function row(it: Item, i: number) {
-    const go = it.external ? 'Open ↗' : it.kind === 'Page' ? 'Go' : 'Schedule';
-    return '<li role="option" id="jump-' + i + '" data-i="' + i + '" aria-selected="' + (i === at) + '"><b>' + esc(it.title) + '</b><span class="go">' + it.kind + ' · ' + go + '</span><small>' + esc(it.sub) + '</small></li>';
+    const go = it.external ? J.goOpen + (I18N.lang === 'ar' ? '' : ' ↗') : it.kind === 'Page' ? J.goPage : J.goSchedule;
+    return '<li role="option" id="jump-' + i + '" data-i="' + i + '" aria-selected="' + (i === at) + '"><b>' + esc(it.title) + '</b><span class="go">' + (J.kind[it.kind] || it.kind) + ' · ' + go + '</span><small>' + esc(it.sub) + '</small></li>';
   }
   function mark() {
     list.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', String(Number((o as HTMLElement).dataset.i) === at)));
@@ -179,7 +186,7 @@
   function go(it: Item | undefined, alt = false) {
     if (!it) return;
     remember({ ...it });
-    const url = alt && it.alt ? it.alt : it.url;
+    const url = local(alt && it.alt ? it.alt : it.url);
     dialog.open = false;
     if (it.external) window.open(url, '_blank', 'noopener'); else location.href = url;
   }
