@@ -223,7 +223,8 @@ import PageHead from '../../components/PageHead.astro';
     function browseItems(view) {
       var list = lists[view];
       if (view === 'instructor') return list.map(function (x) { return entry(view, x, null); });
-      var pairs = view === 'room' ? buildingGroups()
+      // Rooms: the department's own building first (Masri for Electrical and Computer Engineering)
+      var pairs = view === 'room' ? buildingGroups().sort(function (a, b) { return (b[0] === state.home) - (a[0] === state.home); })
         : units[state.dept].groups || Object.keys(list.reduce(function (a, x) { a[prefixOf(x)] = 1; return a; }, {})).sort().map(function (x) { return [x, '']; });
       var key = view === 'room' ? building : prefixOf, out = [];
       pairs.forEach(function (p) {
@@ -270,7 +271,6 @@ import PageHead from '../../components/PageHead.astro';
       var view = state.view, pick = $('pick'), list = $('pick-list');
       if (!rows.length || !lists[view] || !lists[view].length) return;
       var q = typed ? pick.value.trim() : '';
-      combo.typed = typed;
       combo.items = typed ? searchItems(view, q) : browseItems(view);
       var sel = state.sel[view];
       combo.at = typed ? 0 : Math.max(0, combo.items.findIndex(function (e) { return e.x === sel; }));
@@ -296,6 +296,7 @@ import PageHead from '../../components/PageHead.astro';
       pick.removeAttribute('aria-activedescendant');
       combo.open = false;
       pick.value = state.sel[state.view] ? shownName(state.view, state.sel[state.view]) : '';
+      if (combo.hint) pick.placeholder = combo.hint;
     }
     function markList(scroll) {
       var list = $('pick-list'), pick = $('pick');
@@ -423,6 +424,11 @@ import PageHead from '../../components/PageHead.astro';
         (v === 'room' ? rows : mine).forEach(function (r) { (v === 'instructor' ? r.insts : [r[KEY[v]]]).forEach(function (x) { if (x && x !== 'TBA') count[x] = 1; }); });
         lists[v] = Object.keys(count).sort(function (a, b) { return a.localeCompare(b); });
       });
+      // The department's building: where most of its meetings are, among the buildings on the list
+      var where = {};
+      state.home = null;
+      if (units[state.dept].prefixes) mine.forEach(function (r) { var b = building(r.room); if (b !== 'Other') where[b] = (where[b] || 0) + 1; });
+      Object.keys(where).forEach(function (b) { if (!state.home || where[b] > where[state.home]) state.home = b; });
       $('dept').value = state.dept;
       $('deptcount').textContent = (units[state.dept].prefixes ? Object.keys(units[state.dept].prefixes).length + ' prefixes ' : '') + '▾';
       $('dept').parentNode.style.setProperty('--caret-w', ($('deptcount').offsetWidth + 28) + 'px');
@@ -452,8 +458,9 @@ import PageHead from '../../components/PageHead.astro';
         writeUrl();
         return;
       }
-      // Nothing is chosen until the visitor picks (or a link names one); a choice not in this list is dropped
-      var sel = state.sel[view] && lists[view].indexOf(state.sel[view]) !== -1 ? state.sel[view] : null;
+      // The first entry, as the list shows it, until the visitor picks (or a link names one); a choice not
+      // in this list falls back to it
+      var sel = state.sel[view] && lists[view].indexOf(state.sel[view]) !== -1 ? state.sel[view] : browseItems(view)[0].x;
       state.sel[view] = sel;
       writeUrl();
       document.querySelectorAll('.views .seg').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'); });
@@ -461,25 +468,11 @@ import PageHead from '../../components/PageHead.astro';
       var pick = $('pick');
       pick.disabled = false;
       pick.setAttribute('aria-label', 'Search ' + NOUN[view][1]);
-      pick.placeholder = { instructor: 'Search by name', course: 'Search by code or title', room: 'Search by room or building' }[view];
-      if (!combo.open) pick.value = sel ? shownName(view, sel) : '';
+      combo.hint = { instructor: 'Search by name', course: 'Search by code or title', room: 'Search by room or building' }[view];
+      if (!combo.open) { pick.value = shownName(view, sel); pick.placeholder = combo.hint; }
       $('optcount').innerHTML = lists[view].length + ' ' + NOUN[view][1] + ' ' + CHEV;
       pick.style.setProperty('--caret-w', ($('optcount').offsetWidth + 28) + 'px');
 
-      if (!sel) {
-        var a = view === 'instructor' ? 'an' : 'a', whose = view === 'instructor' ? 'their' : 'its';
-        $('file').textContent = 'Schedule';
-        $('span').textContent = '';
-        $('gantt').innerHTML = '<div class="status">Search for ' + a + ' ' + NOUN[view][0] + ' above to see ' + whose + ' week.</div>';
-        $('agenda').innerHTML = '<div class="status">Search for ' + a + ' ' + NOUN[view][0] + ' above.</div>';
-        $('dayname').textContent = ''; $('daycount').textContent = '';
-        $('days').innerHTML = ''; $('thead').innerHTML = ''; $('tbody').innerHTML = ''; $('summary').textContent = '';
-        shown = null;
-        $('png').disabled = $('print').disabled = $('share').disabled = true;
-        updateNow();
-        return;
-      }
-      $('share').disabled = false;
 
       // A week shows everything the instructor teaches or the room holds, whatever the department
       var mine = rows.filter(function (r) { return view === 'instructor' ? r.insts.indexOf(sel) !== -1 : r[KEY[view]] === sel; }).map(function (r) {
@@ -667,9 +660,14 @@ import PageHead from '../../components/PageHead.astro';
     // everything, grouped as before; typing narrows it to entries with every word of the query in their
     // code, title, name, room or building. Arrows move, Enter or a click picks, Esc puts the choice back.
     var pick = $('pick'), plist = $('pick-list');
-    pick.addEventListener('focus', function () { openList(false); pick.select(); });
-    // The mouseup after a focusing click would undo the select-all, so select again on the click
-    pick.addEventListener('click', function () { if (!combo.open) openList(false); if (!combo.typed) pick.select(); });
+    // Focus empties the box for typing; the current choice stays (as the placeholder, and ticked in the list)
+    function startSearch() {
+      pick.value = '';
+      if (state.sel[state.view]) pick.placeholder = shownName(state.view, state.sel[state.view]);
+      openList(false);
+    }
+    pick.addEventListener('focus', startSearch);
+    pick.addEventListener('click', function () { if (!combo.open) startSearch(); });
     pick.addEventListener('blur', function () { closeList(); });
     pick.addEventListener('input', function () { openList(!!pick.value.trim()); });
     pick.addEventListener('keydown', function (e) {
