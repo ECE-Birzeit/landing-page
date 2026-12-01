@@ -22,11 +22,29 @@ import PageHead from '../../components/PageHead.astro';
   .pick:hover, .pick:focus-within { border-color: var(--i) }
   .pick select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 var(--caret-w, 132px) 0 40px; border: 0; border-radius: inherit; outline: 0; background: transparent; color: var(--i); font: 400 16px var(--sans); text-overflow: ellipsis; appearance: none; -webkit-appearance: none; cursor: pointer }
   .pick select option { background: var(--card); color: var(--i) }
-  .pick b, .pick .caret { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
-  .pick b { left: 16px; display: flex; color: var(--mu2) }
-  .pick .caret { right: 16px; font: 400 12px var(--mono); color: var(--mu); white-space: nowrap }
+  .pick > b, .pick > .caret { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
+  .pick > b { left: 16px; display: flex; color: var(--mu2) }
+  .pick > .caret { right: 16px; font: 400 12px var(--mono); color: var(--mu); white-space: nowrap }
   .pick.dept { width: min(420px, 100%) }
-  .pick.dept b { color: var(--mu) }
+  .pick.dept > b { color: var(--mu) }
+  /* The instructor / course / room picker is a search box with a list under it (a combobox) */
+  .pick.combo { overflow: visible; cursor: text }
+  .pick.combo input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 var(--caret-w, 132px) 0 40px; border: 0; border-radius: inherit; outline: 0; background: transparent; color: var(--i); font: 400 16px var(--sans); text-overflow: ellipsis }
+  .pick.combo input::placeholder { color: var(--mu) }
+  .pick.combo input:disabled { cursor: default }
+  .pick.combo .caret { display: inline-flex; align-items: center; gap: 6px }
+  .pick.combo .caret svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s var(--ease) }
+  .pick.combo.open .caret svg { transform: rotate(180deg) }
+  .combo-list { position: absolute; top: calc(100% + 6px); left: -1px; right: -1px; z-index: 30; max-height: min(60vh, 420px); margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; list-style: none; border: 1px solid var(--line2); border-radius: 12px; background: var(--card); box-shadow: 0 24px 64px -24px rgba(0, 0, 0, .45); cursor: default }
+  .combo-list[hidden] { display: none }
+  .combo-list .grp { padding: 10px 10px 4px; font: 500 12px var(--mono); color: var(--mu); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .combo-list [role=option] { display: flex; align-items: baseline; gap: 12px; padding: 8px 10px; border-radius: 8px; cursor: pointer }
+  .combo-list [role=option][aria-selected=true] { background: var(--soft) }
+  .combo-list [role=option] b { display: block; flex: none; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; color: var(--i) }
+  .combo-list [role=option] small { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--mu) }
+  .combo-list [role=option] svg { flex: none; align-self: center; width: 12px; height: 12px; margin-inline-start: auto; fill: none; stroke: var(--i); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  .combo-list mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px }
+  .combo-list .empty { padding: 16px 10px; font-size: 14px; color: var(--mu) }
   .meta-right { margin-inline-start: auto }
   .exp { display: inline-flex; gap: 8px }
 
@@ -99,7 +117,7 @@ import PageHead from '../../components/PageHead.astro';
         <wa-button appearance="outlined" class="seg" data-view="room" aria-pressed="false">Rooms</wa-button>
       </div>
       <label class="pick dept"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><path d="M2 13.5h12M3.5 13.5V6.5L8 3l4.5 3.5v7M6.5 13.5v-3h3v3"/></svg></b><select id="dept" aria-label="Department" disabled><option>Loading…</option></select><span class="caret" id="deptcount">▾</span></label>
-      <label class="pick"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></b><select id="pick" disabled><option>Loading…</option></select><span class="caret" id="optcount">▾</span></label>
+      <div class="pick combo" id="combo"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></b><input id="pick" type="text" role="combobox" aria-expanded="false" aria-controls="pick-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Loading…" disabled><span class="caret" id="optcount"></span><ul class="combo-list" id="pick-list" role="listbox" hidden></ul></div>
       <span class="kicker" id="summary"></span>
       <span class="exp noprint"><wa-button appearance="outlined" size="s" id="share" title="A link that opens this week">Copy link</wa-button><wa-button appearance="outlined" size="s" id="png" title="An image of this week and its sections">Save image</wa-button><wa-button appearance="outlined" size="s" id="print">Print</wa-button></span>
       <span class="kicker meta-right" id="updated"></span>
@@ -187,6 +205,116 @@ import PageHead from '../../components/PageHead.astro';
     }
     function label(view, x) { return view === 'course' ? x + '  ' + (names[x] || '') : x; }
 
+    // The search picker (a combobox): its state, and the entries of the current view as it lists them
+    var CHEV = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg>';
+    var TICK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-6"/></svg>';
+    var combo = { open: false, items: [], at: 0 };
+    var BNAME = {};
+    buildingGroups().forEach(function (b) { BNAME[b[0]] = b[1]; });
+    function shownName(view, x) { return view === 'course' && names[x] ? x + ' · ' + names[x] : x; }
+    // Lowercase, no accents, spaces or punctuation: "Masri 207", "masri207" and "MASRI-207" all match
+    function norm(s) { return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ]+/g, ''); }
+    function entry(view, x, group) {
+      var sub = view === 'course' ? names[x] || '' : view === 'room' ? BNAME[building(x)] || '' : '';
+      return { x: x, title: x, sub: sub, group: group, hay: norm(x + ' ' + sub), t: norm(x) };
+    }
+    // Everything, under the same groups the old list had: courses by prefix (the department's programs),
+    // rooms by building, instructors in one list
+    function browseItems(view) {
+      var list = lists[view];
+      if (view === 'instructor') return list.map(function (x) { return entry(view, x, null); });
+      var pairs = view === 'room' ? buildingGroups()
+        : units[state.dept].groups || Object.keys(list.reduce(function (a, x) { a[prefixOf(x)] = 1; return a; }, {})).sort().map(function (x) { return [x, '']; });
+      var key = view === 'room' ? building : prefixOf, out = [];
+      pairs.forEach(function (p) {
+        var g = p[0] + (p[1] ? ' · ' + p[1] : '');
+        list.forEach(function (x) { if (key(x) === p[0]) out.push(entry(view, x, g)); });
+      });
+      // Anything a group list missed still shows, at the end
+      if (out.length < list.length) {
+        var seen = {}; out.forEach(function (e) { seen[e.x] = 1; });
+        list.forEach(function (x) { if (!seen[x]) out.push(entry(view, x, 'Other')); });
+      }
+      return out;
+    }
+    // Every word must appear (or the query with its spaces taken out); names that start with it come
+    // first, then names with a word that starts with it, then the rest, shorter first
+    function searchItems(view, q) {
+      var words = q.split(/\s+/).map(norm).filter(Boolean);
+      if (!words.length) return browseItems(view);
+      var joined = words.join(''), first = words[0];
+      return lists[view].map(function (x) { return entry(view, x, null); }).filter(function (e) {
+        return words.every(function (w) { return e.hay.indexOf(w) !== -1; }) || e.hay.indexOf(joined) !== -1;
+      }).map(function (e) {
+        var s = e.t.indexOf(joined) === 0 ? 0 : e.t.indexOf(first) === 0 ? 1
+          : e.title.split(/[\s.\-]+/).some(function (w) { return norm(w).indexOf(first) === 0; }) ? 2 : e.t.indexOf(first) !== -1 ? 3 : 4;
+        return [s, e];
+      }).sort(function (a, b) { return a[0] - b[0] || a[1].title.length - b[1].title.length || a[1].title.localeCompare(b[1].title); })
+        .map(function (p) { return p[1]; });
+    }
+    // Underline the parts of a name the query matched
+    function hl(text, q) {
+      var low = text.toLowerCase(), on = [];
+      q.toLowerCase().split(/\s+/).filter(Boolean).forEach(function (w) {
+        var i = low.indexOf(w);
+        if (i !== -1) for (var k = i; k < i + w.length; k++) on[k] = 1;
+      });
+      var out = '', open = false;
+      for (var i = 0; i < text.length; i++) {
+        if (!!on[i] !== open) { out += open ? '</mark>' : '<mark>'; open = !open; }
+        out += esc(text[i]);
+      }
+      return out + (open ? '</mark>' : '');
+    }
+    function openList(typed) {
+      var view = state.view, pick = $('pick'), list = $('pick-list');
+      if (!rows.length || !lists[view] || !lists[view].length) return;
+      var q = typed ? pick.value.trim() : '';
+      combo.typed = typed;
+      combo.items = typed ? searchItems(view, q) : browseItems(view);
+      var sel = state.sel[view];
+      combo.at = typed ? 0 : Math.max(0, combo.items.findIndex(function (e) { return e.x === sel; }));
+      // A long list renders in full; the browser handles a thousand rows
+      var html = '', group;
+      combo.items.forEach(function (e, i) {
+        if (e.group && e.group !== group) { html += '<li class="grp" role="presentation">' + esc(e.group) + '</li>'; group = e.group; }
+        html += '<li role="option" id="pick-' + i + '" data-i="' + i + '" aria-selected="false"' + (e.x === sel ? ' aria-current="true"' : '') + '><b>' + hl(e.title, q) + '</b>' +
+          (e.sub ? '<small>' + hl(e.sub, q) + '</small>' : '') + (e.x === sel ? TICK : '') + '</li>';
+      });
+      list.innerHTML = html || '<li class="empty" role="presentation">No ' + NOUN[view][1] + ' match “' + esc(q) + '”</li>';
+      list.hidden = false;
+      combo.open = true;
+      pick.setAttribute('aria-expanded', 'true');
+      $('combo').classList.add('open');
+      markList(true);
+    }
+    function closeList() {
+      var pick = $('pick');
+      $('pick-list').hidden = true;
+      $('combo').classList.remove('open');
+      pick.setAttribute('aria-expanded', 'false');
+      pick.removeAttribute('aria-activedescendant');
+      combo.open = false;
+      pick.value = state.sel[state.view] ? shownName(state.view, state.sel[state.view]) : '';
+    }
+    function markList(scroll) {
+      var list = $('pick-list'), pick = $('pick');
+      var old = list.querySelector('[aria-selected=true]');
+      if (old) old.setAttribute('aria-selected', 'false');
+      var cur = document.getElementById('pick-' + combo.at);
+      if (!cur) { pick.removeAttribute('aria-activedescendant'); return; }
+      cur.setAttribute('aria-selected', 'true');
+      pick.setAttribute('aria-activedescendant', cur.id);
+      if (scroll !== false) cur.scrollIntoView({ block: 'nearest' });
+    }
+    function choose(x) {
+      state.sel[state.view] = x;
+      closeList();
+      render();
+      // On a phone, put the keyboard away so the week shows; elsewhere keep the box ready for the next search
+      if (matchMedia('(pointer: coarse)').matches) $('pick').blur(); else $('pick').select();
+    }
+
     function facts(pairs) {
       $('pfacts').innerHTML = pairs.filter(function (p) { return p && p[0] !== null && p[0] !== ''; }).map(function (p) {
         return '<div><dt>' + esc(p[1]) + '</dt><dd>' + esc(typeof p[0] === 'number' ? p[0].toLocaleString('en') : p[0]) + '</dd></div>';
@@ -205,7 +333,8 @@ import PageHead from '../../components/PageHead.astro';
       if (u.get('q')) state.sel[state.view] = u.get('q');
     }
     function writeUrl() {
-      var u = new URLSearchParams({ dept: state.dept, view: state.view, q: state.sel[state.view] || '' });
+      var u = new URLSearchParams({ dept: state.dept, view: state.view });
+      if (state.sel[state.view]) u.set('q', state.sel[state.view]);
       history.replaceState(null, '', '?' + u.toString());
     }
 
@@ -315,35 +444,42 @@ import PageHead from '../../components/PageHead.astro';
       $('main').dataset.anim = mode === 'theme' ? 'none' : mode === 'sort' ? 'rows' : 'all';
       var view = state.view;
       if (!lists[view].length) {
-        $('pick').innerHTML = '<option>Nothing this semester</option>';
-        $('optcount').textContent = '▾';
+        closeList();
+        $('pick').value = ''; $('pick').placeholder = 'Nothing this semester'; $('pick').disabled = true;
+        $('optcount').innerHTML = CHEV;
         $('gantt').innerHTML = '<div class="status">No classes for this department this semester.</div>';
         $('agenda').innerHTML = ''; $('tbody').innerHTML = ''; $('days').innerHTML = ''; $('summary').textContent = '';
         writeUrl();
         return;
       }
-      var sel = state.sel[view] && lists[view].indexOf(state.sel[view]) !== -1 ? state.sel[view] : lists[view][0];
+      // Nothing is chosen until the visitor picks (or a link names one); a choice not in this list is dropped
+      var sel = state.sel[view] && lists[view].indexOf(state.sel[view]) !== -1 ? state.sel[view] : null;
       state.sel[view] = sel;
       writeUrl();
       document.querySelectorAll('.views .seg').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false'); });
 
       var pick = $('pick');
-      pick.setAttribute('aria-label', 'Choose ' + NOUN[view][0]);
-      var opt = function (x) { return '<option value="' + esc(x) + '">' + esc(label(view, x)) + '</option>'; };
-      // Courses are grouped by course prefix (a department's programs); instructors and rooms are one list
-      var groups = units[state.dept].groups || Object.keys(lists.course.reduce(function (a, x) { a[prefixOf(x)] = 1; return a; }, {})).sort().map(function (x) { return [x, '']; });
-      var optgroups = function (pairs, list, key) {
-        return pairs.map(function (p) {
-          var xs = list.filter(function (x) { return key(x) === p[0]; });
-          return xs.length ? '<optgroup label="' + esc(p[0]) + (p[1] ? ' · ' + esc(p[1]) : '') + '">' + xs.map(opt).join('') + '</optgroup>' : '';
-        }).join('');
-      };
-      pick.innerHTML = view === 'course' ? optgroups(groups, lists.course, prefixOf)
-        : view === 'room' ? optgroups(buildingGroups(), lists.room, building)
-        : lists[view].map(opt).join('');
-      pick.value = sel;
-      $('optcount').textContent = lists[view].length + ' ' + NOUN[view][1] + ' ▾';
+      pick.disabled = false;
+      pick.setAttribute('aria-label', 'Search ' + NOUN[view][1]);
+      pick.placeholder = { instructor: 'Search by name', course: 'Search by code or title', room: 'Search by room or building' }[view];
+      if (!combo.open) pick.value = sel ? shownName(view, sel) : '';
+      $('optcount').innerHTML = lists[view].length + ' ' + NOUN[view][1] + ' ' + CHEV;
       pick.style.setProperty('--caret-w', ($('optcount').offsetWidth + 28) + 'px');
+
+      if (!sel) {
+        var a = view === 'instructor' ? 'an' : 'a', whose = view === 'instructor' ? 'their' : 'its';
+        $('file').textContent = 'Schedule';
+        $('span').textContent = '';
+        $('gantt').innerHTML = '<div class="status">Search for ' + a + ' ' + NOUN[view][0] + ' above to see ' + whose + ' week.</div>';
+        $('agenda').innerHTML = '<div class="status">Search for ' + a + ' ' + NOUN[view][0] + ' above.</div>';
+        $('dayname').textContent = ''; $('daycount').textContent = '';
+        $('days').innerHTML = ''; $('thead').innerHTML = ''; $('tbody').innerHTML = ''; $('summary').textContent = '';
+        shown = null;
+        $('png').disabled = $('print').disabled = $('share').disabled = true;
+        updateNow();
+        return;
+      }
+      $('share').disabled = false;
 
       // A week shows everything the instructor teaches or the room holds, whatever the department
       var mine = rows.filter(function (r) { return view === 'instructor' ? r.insts.indexOf(sel) !== -1 : r[KEY[view]] === sel; }).map(function (r) {
@@ -527,7 +663,39 @@ import PageHead from '../../components/PageHead.astro';
       state.sort = null;
       render();
     });
-    $('pick').addEventListener('change', function () { state.sel[state.view] = this.value; render(); });
+    // The picker: a search box over the current list. Empty (or untouched since it took focus) it lists
+    // everything, grouped as before; typing narrows it to entries with every word of the query in their
+    // code, title, name, room or building. Arrows move, Enter or a click picks, Esc puts the choice back.
+    var pick = $('pick'), plist = $('pick-list');
+    pick.addEventListener('focus', function () { openList(false); pick.select(); });
+    // The mouseup after a focusing click would undo the select-all, so select again on the click
+    pick.addEventListener('click', function () { if (!combo.open) openList(false); if (!combo.typed) pick.select(); });
+    pick.addEventListener('blur', function () { closeList(); });
+    pick.addEventListener('input', function () { openList(!!pick.value.trim()); });
+    pick.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!combo.open) { openList(false); return; }
+        var n = combo.items.length;
+        if (n) { combo.at = (combo.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; markList(); }
+      } else if (e.key === 'Enter') {
+        if (!combo.open) return;
+        e.preventDefault();
+        if (combo.items[combo.at]) choose(combo.items[combo.at].x);
+      } else if (e.key === 'Escape') {
+        if (combo.open) { e.preventDefault(); closeList(); pick.select(); }
+      } else if (e.key === 'Tab') closeList();
+    });
+    // Keep the focus in the box while the list is used with the mouse
+    plist.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    plist.addEventListener('mousemove', function (e) {
+      var o = e.target.closest('[role=option]');
+      if (o && +o.dataset.i !== combo.at) { combo.at = +o.dataset.i; markList(false); }
+    });
+    plist.addEventListener('click', function (e) {
+      var o = e.target.closest('[role=option]');
+      if (o) choose(combo.items[+o.dataset.i].x);
+    });
     // A room (or an instructor still in the new list) stays selected across departments
     $('dept').addEventListener('change', function () { state.dept = this.value; state.sort = null; scope(); render(); });
     $('days').addEventListener('click', function (e) { var b = e.target.closest('.dtab'); if (b) { state.day = b.dataset.day; render(); } });
