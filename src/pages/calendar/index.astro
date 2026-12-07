@@ -108,8 +108,8 @@ const s = pick(calendar, lang);
         <wa-button appearance="outlined" class="seg" data-show="swap" aria-pressed="false" style="--kc:var(--k-swap)"><span slot="start" class="k" aria-hidden="true"></span>{s.kinds.swap}</wa-button>
       </div>
       <div class="picks">
-        <wa-select id="year" aria-label={s.year} hidden></wa-select>
-        <wa-select id="term" aria-label={s.semester}></wa-select>
+        <wa-select id="year" class="quiet" label={s.year} hidden></wa-select>
+        <wa-select id="term" class="quiet" label={s.semester}></wa-select>
       </div>
     </div>
 
@@ -150,6 +150,9 @@ const s = pick(calendar, lang);
     var SEM = T.sem;
     var $ = function (id) { return document.getElementById(id); };
     var cal = null, years = [], state = { show: 'all', year: null, term: '', past: false, staff: false };
+    // The semester the page opens on (the one under way, else the next), and its year; a link only names a
+    // semester when it differs, and names "all" when every semester was chosen
+    var home = { year: null, term: '' }, linked = false;
 
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function day(iso) { return new Date(iso + 'T12:00:00'); }
@@ -175,12 +178,14 @@ const s = pick(calendar, lang);
     function readUrl() {
       var u = new URLSearchParams(location.search);
       if (/^(all|holiday|deadline|exams|swap)$/.test(u.get('show') || '')) state.show = u.get('show');
-      if (/^\d{4}$/.test(u.get('term') || '')) state.term = u.get('term');
+      var t = u.get('term') || '';
+      if (/^\d{4}$/.test(t)) { state.term = t; linked = true; }
+      else if (t === 'all') linked = true;
     }
     function writeUrl() {
       var u = new URLSearchParams();
       if (state.show !== 'all') u.set('show', state.show);
-      if (state.term) u.set('term', state.term);
+      if (state.term ? state.term !== home.term : state.year === home.year && home.term) u.set('term', state.term || 'all');
       var q = u.toString();
       history.replaceState(null, '', q ? '?' + q : location.pathname);
     }
@@ -189,6 +194,19 @@ const s = pick(calendar, lang);
     function pickYear() {
       var t = today();
       return years.filter(function (y) { var ev = cal.years[y].events; return ev.length && ev[0].date <= t && t <= ev[ev.length - 1].date; })[0] || years[0];
+    }
+    // The semester under way today (from its first date to the end of its exams), else the next one to start
+    function currentTerm() {
+      var t = today(), y0 = String(+state.year.slice(0, 4) - 1900), span = {};
+      cal.years[state.year].events.forEach(function (e) {
+        if (!e.term || e.term.slice(0, 3) !== y0) return;
+        var s = span[e.term] || (span[e.term] = { from: e.date, to: e.end || e.date });
+        if (e.date < s.from) s.from = e.date;
+        if ((e.end || e.date) > s.to) s.to = e.end || e.date;
+      });
+      var ks = Object.keys(span).sort();
+      return ks.filter(function (k) { return span[k].from <= t && t <= span[k].to; })[0] ||
+        ks.filter(function (k) { return span[k].from > t; })[0] || '';
     }
     // Holidays and make-up days don't name a semester: they belong to the one whose teaching weeks hold them
     function inTerm(e, term) {
@@ -316,6 +334,9 @@ const s = pick(calendar, lang);
       $('year').innerHTML = years.map(function (y, i) { return '<wa-option value="y' + i + '">' + y + '</wa-option>'; }).join('');
       $('year').value = 'y' + years.indexOf(state.year);
       $('year').hidden = years.length < 2;
+      home.year = state.year;
+      home.term = currentTerm();
+      if (!linked) state.term = home.term;
       fillTerms();
       facts();
       $('src').innerHTML = L('src', { url: esc(d.years[state.year].source) });

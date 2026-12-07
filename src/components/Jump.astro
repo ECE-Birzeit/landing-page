@@ -15,7 +15,7 @@ const t = pick(common.jump, langOf(Astro.url));
 <wa-dialog id="jump" label={t.label} without-header light-dismiss>
   <div class="jump-field">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-    <input id="jump-q" type="text" role="combobox" aria-expanded="true" aria-controls="jump-list" aria-autocomplete="list"
+    <input id="jump-q" autofocus type="text" role="combobox" aria-expanded="true" aria-controls="jump-list" aria-autocomplete="list"
       aria-label={t.placeholder} placeholder={t.placeholder} autocomplete="off" spellcheck="false">
     <kbd aria-hidden="true">Esc</kbd>
   </div>
@@ -199,6 +199,8 @@ const t = pick(common.jump, langOf(Astro.url));
   }
 
   $('jump-open').addEventListener('click', open);
+  // autofocus on the box puts the caret there as the dialog opens, so keys typed straight after ⌘K land in
+  // it; focusing again after the animation covers browsers that skipped it
   dialog.addEventListener('wa-after-show', () => { input.focus(); });
   input.addEventListener('input', () => { at = 0; render(); });
   input.addEventListener('keydown', (e) => {
