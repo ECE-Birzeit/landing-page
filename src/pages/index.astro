@@ -409,9 +409,9 @@ const goIcon = '<svg class="ico s rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M
           <p>{s.labsP}</p>
         </div>
         <div class="rail-ctl">
-          <wa-button appearance="outlined" class="arrow" id="rail-prev" aria-label={s.prevLabs}><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg></wa-button>
+          <wa-button appearance="outlined" class="arrow" id="rail-prev"><span class="vh">{s.prevLabs}</span><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg></wa-button>
           <span class="rail-pos" id="rail-pos" aria-live="polite"></span>
-          <wa-button appearance="outlined" class="arrow" id="rail-next" aria-label={s.nextLabs}><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg></wa-button>
+          <wa-button appearance="outlined" class="arrow" id="rail-next"><span class="vh">{s.nextLabs}</span><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg></wa-button>
           <wa-button appearance="outlined" href={u('/labs/')}>{s.allLabs} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
         </div>
       </div>

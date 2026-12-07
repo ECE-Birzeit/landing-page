@@ -70,10 +70,10 @@ const s = pick(labs, lang);
 
   <div class="wrap">
     <div class="tools">
-      <wa-input id="q" class="find" type="search" placeholder={s.placeholder} aria-label={s.searchLabel} autocomplete="off" spellcheck="false" with-clear><svg slot="start" class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></wa-input>
-      <wa-select id="kind" aria-label={s.type}></wa-select>
-      <wa-select id="lang" aria-label={s.language}></wa-select>
-      <wa-select id="year" aria-label={s.year}></wa-select>
+      <wa-input id="q" class="find quiet" type="search" placeholder={s.placeholder} label={s.searchLabel} autocomplete="off" spellcheck="false" with-clear><svg slot="start" class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></wa-input>
+      <wa-select id="kind" class="quiet" label={s.type}></wa-select>
+      <wa-select id="lang" class="quiet" label={s.language}></wa-select>
+      <wa-select id="year" class="quiet" label={s.year}></wa-select>
     </div>
 
     <div class="win">

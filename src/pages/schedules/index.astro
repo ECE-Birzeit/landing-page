@@ -31,6 +31,10 @@ const s = pick(schedules, lang);
   .pick > .caret { inset-inline-end: 16px; font: 400 12px var(--mono); color: var(--mu); white-space: nowrap }
   .pick.dept { width: min(420px, 100%) }
   .pick.dept > b { color: var(--mu) }
+  /* The semester picker: the current semester unless you pick another Ritaj publishes */
+  .pick.term { width: min(280px, 100%); --caret-w: 40px }
+  .pick.term > b { color: var(--mu) }
+  .pick.term .caret svg { display: block; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
   /* The instructor / course / room picker is a search box with a list under it (a combobox) */
   .pick.combo { overflow: visible; cursor: text }
   .pick.combo input { position: absolute; inset: 0; width: 100%; height: 100%; padding-block: 0; padding-inline: 40px var(--caret-w, 132px); border: 0; border-radius: inherit; outline: 0; background: transparent; color: var(--i); font: 400 16px var(--sans); text-overflow: ellipsis }
@@ -121,6 +125,7 @@ const s = pick(schedules, lang);
         <wa-button appearance="outlined" class="seg" data-view="room" aria-pressed="false">{s.views.room}</wa-button>
       </div>
       <label class="pick dept"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><path d="M2 13.5h12M3.5 13.5V6.5L8 3l4.5 3.5v7M6.5 13.5v-3h3v3"/></svg></b><select id="dept" aria-label={s.department} disabled><option>{s.loading}</option></select><span class="caret" id="deptcount">▾</span></label>
+      <label class="pick term" id="termpick" hidden><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg></b><select id="term" aria-label={s.semester}></select><span class="caret" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span></label>
       <div class="pick combo" id="combo"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></b><input id="pick" type="text" role="combobox" aria-expanded="false" aria-controls="pick-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder={s.loading} disabled><span class="caret" id="optcount"></span><ul class="combo-list" id="pick-list" role="listbox" hidden></ul></div>
       <span class="kicker" id="summary"></span>
       <span class="exp noprint"><wa-button appearance="outlined" size="s" id="share" title={s.shareTitle}>{pick(common, lang).copyLink}</wa-button><wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button><wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button></span>
@@ -174,6 +179,9 @@ const s = pick(schedules, lang);
     // "f<id>" a whole faculty, "other" the prefixes Ritaj's tree doesn't place anywhere
     var units = {}, unitOrder = [], DEFAULT = '7261'; // Electrical and Computer Engineering
     var state = { view: 'instructor', dept: DEFAULT, sel: {}, day: null, sort: null };
+    // idx: the catalog's index; home: the semester the page opens on (the one under way); state.code: the
+    // one shown; tree: departments.json, read once; seq: the newest semester load
+    var idx = null, home = '', tree = null, seq = 0;
     // Birzeit's buildings by the code rooms start with ("Masri109"); Ritaj spells a few codes differently
     var BUILDINGS = [
       ['A.Shaheen', 'Azeez Shaheen Building, Faculty of Arts'], ['Aggad', 'Omar Aggad Engineering Building'],
@@ -340,9 +348,11 @@ const s = pick(schedules, lang);
       if (u.get('dept')) state.dept = u.get('dept');
       if (KEY[u.get('view')]) state.view = u.get('view');
       if (u.get('q')) state.sel[state.view] = u.get('q');
+      if (/^\d{4}$/.test(u.get('term') || '')) state.want = u.get('term');
     }
     function writeUrl() {
       var u = new URLSearchParams({ dept: state.dept, view: state.view });
+      if (state.code && state.code !== home) u.set('term', state.code);
       if (state.sel[state.view]) u.set('q', state.sel[state.view]);
       history.replaceState(null, '', '?' + u.toString());
     }
@@ -373,17 +383,32 @@ const s = pick(schedules, lang);
     }
 
     function load() {
-      var checked = null, term = null;
-      fetch(DATA + 'index.json').then(function (r) { return r.json(); }).then(function (idx) {
-        checked = idx.checked_at || null;
-        term = (idx.published_terms || Object.keys(idx.terms))[0];
-        state.cur = idx.current && idx.current.term === term ? idx.current : null;
-        return Promise.all([fetch(DATA + term + '.json'), fetch(DATA + 'departments.json')]);
-      }).then(function (rs) {
+      fetch(DATA + 'index.json').then(function (r) { return r.json(); }).then(function (d) {
+        idx = d;
+        var terms = (d.published_terms || Object.keys(d.terms)).filter(function (t) { return d.terms[t]; }).sort().reverse();
+        if (!terms.length) throw new Error('empty');
+        home = d.current && terms.indexOf(d.current.term) !== -1 ? d.current.term : terms[0];
+        $('term').innerHTML = terms.map(function (t) { return '<option value="' + t + '">' + esc(d.terms[t].name) + '</option>'; }).join('');
+        $('termpick').hidden = terms.length < 2;
+        openTerm(terms.indexOf(state.want) !== -1 ? state.want : home);
+      }).catch(failed);
+    }
+    function failed() { $('gantt').innerHTML = '<div class="status">' + T.loadFail + '</div>'; }
+    // Load one semester; the department, view and choice carry over when the semester has them
+    function openTerm(term) {
+      var my = ++seq;
+      state.code = term;
+      $('term').value = term;
+      state.cur = idx.current && idx.current.term === term ? idx.current : null;
+      rows = []; names = {}; codes = []; lists = {}; units = {}; unitOrder = [];
+      $('pick').disabled = true; $('dept').disabled = true;
+      Promise.all([fetch(DATA + term + '.json'), tree ? null : fetch(DATA + 'departments.json')]).then(function (rs) {
         if (!rs[0].ok) throw new Error(rs[0].status);
-        return Promise.all([rs[0].json(), rs[1].ok ? rs[1].json() : { faculties: [], programs: [] }]);
+        return Promise.all([rs[0].json(), tree || (rs[1].ok ? rs[1].json() : { faculties: [], programs: [] })]);
       }).then(function (got) {
+        if (my !== seq) return;
         var d = got[0], prefixes = {};
+        tree = got[1];
         d.courses.forEach(function (c) {
           prefixes[c.prefix] = 1;
           names[c.code] = c.name.replace(/\w\S*/g, function (w) { return w[0] + w.slice(1).toLowerCase(); });
@@ -395,21 +420,20 @@ const s = pick(schedules, lang);
           });
         });
         codes = Object.keys(names).sort(); // one colour per course, the same in every department
-        buildUnits(got[1], prefixes);
+        buildUnits(tree, prefixes);
         if (!units[state.dept]) state.dept = units[DEFAULT] ? DEFAULT : 'all';
         $('dept').innerHTML = deptOptions();
         $('dept').disabled = false;
         state.term = d.name;
         // checked_at: when Ritaj was last scraped (daily); updated_at: when this semester's data last changed
-        var c = (checked || d.updated_at).slice(0, 10), u = d.updated_at.slice(0, 10);
+        var c = (idx.checked_at || d.updated_at).slice(0, 10), u = d.updated_at.slice(0, 10);
         $('updated').textContent = L('checked', { date: longDay(c) }) + (u !== c ? ' · ' + L('lastChange', { date: longDay(u) }) : '');
         $('pick').disabled = false;
         scope();
         render();
-      }).catch(function () {
-        $('gantt').innerHTML = '<div class="status">' + T.loadFail + '</div>';
-      });
+      }).catch(function () { if (my === seq) failed(); });
     }
+    $('term').addEventListener('change', function () { if (idx && this.value !== state.code) openTerm(this.value); });
 
     // The department picker: all departments, then each faculty (the whole faculty first)
     function deptOptions() {

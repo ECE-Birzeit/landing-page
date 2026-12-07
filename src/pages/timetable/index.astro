@@ -40,8 +40,12 @@ const s = pick(timetable, lang);
   .hits .none { cursor: default; color: var(--mu) }
 
   /* Chosen courses: open one to switch its sections on and off */
-  .course { border-bottom: 1px solid var(--line) }
+  /* The remove button sits beside the <summary>, not in it (a button inside a summary is a control in a
+     control), over the empty last column, centred on the 80px summary */
+  .course { position: relative; border-bottom: 1px solid var(--line) }
   .course:last-child { border-bottom: 0 }
+  .course .xs { width: 36px; height: 36px }
+  .course > .x { position: absolute; top: 22px; inset-inline-end: 8px }
   .course summary { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 12px; padding-inline: 16px 8px; cursor: pointer; list-style: none }
   .course summary::-webkit-details-marker { display: none }
   .course summary:hover { background: var(--soft) }
@@ -124,6 +128,7 @@ const s = pick(timetable, lang);
   <div class="wrap">
     <div class="cols">
       <div class="side">
+        <wa-select id="term" size="s" label={s.semester} hidden></wa-select>
         <label class="start" for="q">{s.start}</label>
         <div class="find empty" id="find">
           <b aria-hidden="true">+</b>
@@ -211,6 +216,11 @@ const s = pick(timetable, lang);
     var BUDGET = 2000000;  // search steps before giving up on listing every one
     var $ = function (id) { return document.getElementById(id); };
     var courses = {}, codes = [], term = null, cal = null, termName = '', drawn = [];
+    // idx: the catalog's index; terms: the semesters it publishes, newest first; home: the one the page
+    // opens on; perTerm: the courses and sections picked in each semester, { 1261: { picked, off } };
+    // saved: what localStorage held; asked / addCode: courses from the link; seq: the newest semester load
+    var idx = null, terms = [], home = '', perTerm = {}, saved = null, asked = null, addCode = '', seq = 0, checked = null;
+    var LOADING = [document.getElementById('courses').innerHTML, document.getElementById('gantt').innerHTML];
     // picked: course codes in the order they were added; off: sections switched off, { code: { L2: 1 } };
     // after / before: minutes, 0 for any; free: days to keep empty, { S: 1 }
     var state = { picked: [], off: {}, after: 0, before: 0, free: {}, sort: 'days', day: null, open: {} };
@@ -253,51 +263,105 @@ const s = pick(timetable, lang);
     // "2026-11-25" -> "25 Nov 2026", the one date format on the site
     function longDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }); }
 
-    // What you picked survives a reload (localStorage); a shared link (?c=…&t=…) wins over it
+    // What you picked survives a reload (localStorage), kept apart for each semester; a shared link
+    // (?term=…&c=…&t=…) wins over it
     function save() {
-      try { localStorage.setItem(STORE, JSON.stringify({ picked: state.picked, off: state.off, after: state.after, before: state.before, free: state.free, sort: state.sort })); } catch (e) {}
+      if (term) perTerm[term] = { picked: state.picked, off: state.off };
+      try { localStorage.setItem(STORE, JSON.stringify({ term: term, picked: state.picked, off: state.off, after: state.after, before: state.before, free: state.free, sort: state.sort, terms: perTerm })); } catch (e) {}
     }
     function restore() {
       try {
         var s = JSON.parse(localStorage.getItem(STORE) || 'null');
         if (s && Array.isArray(s.picked)) {
-          state.picked = s.picked.filter(function (c) { return typeof c === 'string'; });
-          state.off = s.off && typeof s.off === 'object' ? s.off : {};
+          saved = s;
           state.after = +s.after || 0; state.before = +s.before || 0;
           state.free = s.free && typeof s.free === 'object' ? s.free : {};
           if ({ days: 1, gaps: 1, late: 1, early: 1 }[s.sort]) state.sort = s.sort;
+          if (s.terms && typeof s.terms === 'object') perTerm = s.terms;
         }
       } catch (e) {}
       var u = new URLSearchParams(location.search);
       var c = (u.get('c') || '').split(',').filter(Boolean);
-      if (c.length && c.slice().sort().join() !== state.picked.slice().sort().join()) {
-        state.picked = c; state.off = {}; state.after = 0; state.before = 0; state.free = {};
+      if (c.length) {
+        asked = c;
+        if (!saved || c.slice().sort().join() !== saved.picked.slice().sort().join()) { state.after = 0; state.before = 0; state.free = {}; }
       }
       // ?add=ENCS3320 (from the ⌘K box) adds one course to the saved ones instead of replacing them
-      var add = (u.get('add') || '').toUpperCase();
-      if (add && state.picked.indexOf(add) === -1) state.picked.push(add);
-      return u.get('t') || '';
+      addCode = (u.get('add') || '').toUpperCase();
+      return { want: u.get('t') || '', term: u.get('term') || '' };
+    }
+    // The courses for a semester: the link's, else the ones picked there before, else the ones picked
+    // in the semester just left (the codes only, since section numbers differ between semesters)
+    function picksFor(t, first) {
+      var p = perTerm[t], picked = [], off = {};
+      var ok = function (o) { return o && typeof o === 'object' ? o : {}; };
+      if (first && asked) picked = asked.slice();
+      else if (p && Array.isArray(p.picked)) { picked = p.picked.slice(); off = ok(p.off); }
+      else if (first && saved && !saved.term) { picked = saved.picked.slice(); off = ok(saved.off); }
+      else picked = (first ? (saved ? saved.picked : []) : state.picked).slice();
+      if (first && addCode && picked.indexOf(addCode) === -1) picked.push(addCode);
+      return { picked: picked.filter(function (c) { return typeof c === 'string'; }), off: off };
     }
     function sig(opt) { return opt.secs.map(function (x) { return x.code + '.' + x.sec.id; }).sort().join(','); }
     function writeUrl() {
       var u = new URLSearchParams();
+      // A link to some courses names its semester, so it still opens the same one after the next arrives
+      if (term && (term !== home || state.picked.length)) u.set('term', term);
       if (state.picked.length) u.set('c', state.picked.join(','));
       if (result.list[at]) u.set('t', sig(result.list[at]));
       var q = u.toString().replace(/%2C/g, ',');
       history.replaceState(null, '', q ? '?' + q : location.pathname);
     }
 
+    // Today in Birzeit, whatever the visitor's clock says
+    function today() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+    function daysTo(iso) { return Math.round((new Date(iso + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5); }
+    // The semester the page opens on: the one under way, or the next once Ritaj publishes it and it is
+    // close (its teaching starts within eight weeks, or this semester's teaching ends within four)
+    function pickTerm() {
+      var cur = idx.current && terms.indexOf(idx.current.term) !== -1 ? idx.current.term : terms[0];
+      var next = terms.filter(function (t) { return t > cur; }).pop();
+      if (!next) return cur;
+      var nc = idx.terms[next].calendar, cc = idx.terms[cur].calendar || idx.current;
+      if (nc && nc.teaching_starts && daysTo(nc.teaching_starts) <= 56) return next;
+      if (cc && cc.teaching_ends && daysTo(cc.teaching_ends) <= 28) return next;
+      return cur;
+    }
+
     function load() {
-      var checked = null, want = restore();
-      fetch(DATA + 'index.json').then(function (r) { return r.json(); }).then(function (idx) {
-        checked = idx.checked_at || null;
-        term = (idx.published_terms || Object.keys(idx.terms))[0];
-        cal = (idx.terms[term] && idx.terms[term].calendar) || null;
-        return fetch(DATA + term + '.json');
-      }).then(function (r) {
-        if (!r.ok) throw new Error(r.status);
-        return r.json();
+      var r = restore();
+      fetch(DATA + 'index.json').then(function (res) { return res.json(); }).then(function (d) {
+        idx = d;
+        checked = d.checked_at || null;
+        terms = (d.published_terms || Object.keys(d.terms)).filter(function (t) { return d.terms[t]; }).sort().reverse();
+        if (!terms.length) throw new Error('empty');
+        home = pickTerm();
+        var t = terms.indexOf(r.term) !== -1 ? r.term : home;
+        $('term').innerHTML = terms.map(function (k) { return '<wa-option value="' + k + '">' + esc(d.terms[k].name) + '</wa-option>'; }).join('');
+        $('term').value = t;
+        $('term').hidden = terms.length < 2;
+        openTerm(t, r.want, true);
+      }).catch(failed);
+    }
+    function failed() {
+      $('courses').innerHTML = '<div class="status">' + T.loadCourses + '</div>';
+      $('gantt').innerHTML = '<div class="status">' + T.loadSchedule + '</div>';
+    }
+    // Load one semester's courses and search again with the courses picked for it
+    function openTerm(t, want, first) {
+      var my = ++seq;
+      term = t; termName = idx.terms[t].name; cal = idx.terms[t].calendar || null;
+      var p = picksFor(t, first);
+      state.picked = p.picked; state.off = p.off; state.open = {};
+      courses = {}; codes = []; result = { list: [], capped: false, why: '' }; at = 0;
+      $('q').disabled = true;
+      closeHits();
+      if (!first) { $('courses').innerHTML = LOADING[0]; $('gantt').innerHTML = LOADING[1]; $('tblwin').hidden = true; }
+      fetch(DATA + t + '.json').then(function (res) {
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
       }).then(function (d) {
+        if (my !== seq) return;
         d.courses.forEach(function (c) {
           var secs = c.sections.map(function (s) {
             return {
@@ -315,20 +379,20 @@ const s = pick(timetable, lang);
           };
         });
         codes = Object.keys(courses).sort();
-        // A saved or shared course that isn't offered this semester drops out
+        // A saved or shared course that isn't offered this semester drops out (it stays saved for the semester it came from)
         state.picked = state.picked.filter(function (c, i, a) { return courses[c] && a.indexOf(c) === i; });
-        termName = d.name;
         facts([termFact(d.name), [codes.length, T.facts.courses], [d.courses.reduce(function (a, c) { return a + c.sections.length; }, 0), T.facts.sections]]);
         var c = (checked || d.updated_at).slice(0, 10);
         $('updated').textContent = L('checkedNote', { date: longDay(c) });
         $('q').disabled = false;
         fill();
         build(want);
-      }).catch(function () {
-        $('courses').innerHTML = '<div class="status">' + T.loadCourses + '</div>';
-        $('gantt').innerHTML = '<div class="status">' + T.loadSchedule + '</div>';
-      });
+      }).catch(function () { if (my === seq) failed(); });
     }
+    $('term').addEventListener('change', function () {
+      var t = String(this.value);
+      if (idx && idx.terms[t] && t !== term) { save(); openTerm(t, '', false); }
+    });
 
     // Filter controls
     function fill() {
@@ -459,11 +523,12 @@ const s = pick(timetable, lang);
               '<span><b>' + esc(k + ' ' + s.number) + '</b> · ' + esc(times(s)) + '<small>' + esc(short(s.inst)) + ' · ' + esc(L('enrolled', { n: s.enr })) + '</small></span></label>';
           }).join('');
         }).join('');
-        return '<details class="course" data-code="' + esc(code) + '" style="--c:' + color(code) + '"' + (state.open[code] ? ' open' : '') + '>' +
+        return '<div class="course" style="--c:' + color(code) + '"><details data-code="' + esc(code) + '"' + (state.open[code] ? ' open' : '') + '>' +
           '<summary><span class="sw"></span><span class="name"><b>' + esc(code) + '</b><span>' + esc(c.name) + '</span>' +
           '<small' + (on ? '' : ' class="warn"') + '>' + esc(L('on', { a: on, b: plural(c.sections.length, 'section') })) + '</small></span>' +
-          '<button type="button" class="x" data-remove="' + esc(code) + '" aria-label="' + esc(L('remove', { code: code })) + '">×</button></summary>' +
-          '<div class="secs">' + body + '</div></details>';
+          '<span class="xs" aria-hidden="true"></span></summary>' +
+          '<div class="secs">' + body + '</div></details>' +
+          '<button type="button" class="x" data-remove="' + esc(code) + '" aria-label="' + esc(L('remove', { code: code })) + '">×</button></div>';
       }).join('');
     }
 
@@ -561,7 +626,7 @@ const s = pick(timetable, lang);
       }).join('');
     }
 
-    // Course search: every word must appear in the code or the name; codes that start with it come first
+    // Course search: every word must appear in the code or the name; codes that start with it come first,
     var hits = [], cur = -1;
     function find() {
       var q = $('q').value.trim().toLowerCase();
@@ -572,7 +637,9 @@ const s = pick(timetable, lang);
         var hay = courses[c].hay;
         return hay.replace(/\s+/g, '').indexOf(tight) === 0 || words.every(function (w) { return hay.indexOf(w) !== -1; });
       }).sort(function (a, b) {
-        return (b.toLowerCase().indexOf(tight) === 0) - (a.toLowerCase().indexOf(tight) === 0) || a.localeCompare(b);
+        // then names that hold the words as typed ("computer design" puts Computer Design Laboratory first)
+        return (b.toLowerCase().indexOf(tight) === 0) - (a.toLowerCase().indexOf(tight) === 0) ||
+          (courses[b].hay.indexOf(q) !== -1) - (courses[a].hay.indexOf(q) !== -1) || a.localeCompare(b);
       }).slice(0, 30);
       cur = hits.length ? 0 : -1;
       $('hits').innerHTML = hits.length ? hits.map(function (c, i) {
