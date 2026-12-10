@@ -295,7 +295,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .group { display: flex; flex-direction: column }
   .sx .group h2 { margin-bottom: 14px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--mu) }
   .sx .lab-grid, .sx .tool-grid { margin: 0; padding: 0; list-style: none }
-  .sx .lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .sx .lab-grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px }
   .sx .lab { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 22px; border-radius: 18px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
   .sx .lab:hover { background: var(--soft) }
   .sx .lab-code { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--a, var(--mu)) 80%, var(--i)) }
