@@ -6,7 +6,8 @@ export default defineConfig({
   site: 'https://birzeit.me',
   trailingSlash: 'always',
   build: { format: 'directory' },
-  // English at the root, Arabic under /ar/ (src/pages/ar/ renders the same page files; src/i18n has the words)
-  i18n: { locales: ['en', 'ar'], defaultLocale: 'en', routing: { prefixDefaultLocale: false } },
+  // English only for now. The Arabic pages that lived under /ar/ are switched off (src/i18n/strings.ts keeps
+  // their words); links to them land on the English page
+  redirects: Object.fromEntries(['', 'labs/', 'schedules/', 'timetable/', 'calendar/', 'stats/'].map((p) => ['/ar/' + p, '/' + p])),
   devToolbar: { enabled: false }
 });
