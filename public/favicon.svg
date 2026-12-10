@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- The ECE Labs prompt with no tile, so Safari has no dark square to ring. The cursor follows the
-       browser's theme: ink on light tab bars, paper on dark ones. -->
-  <style>
-    .p { stroke: #16a34a } .c { fill: #1a1b19 }
-    @media (prefers-color-scheme: dark) { .p { stroke: #4ade80 } .c { fill: #e8e6e1 } }
-  </style>
-  <path class="p" d="M14 17 L29 32 L14 47" fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect class="c" x="33" y="41" width="19" height="7.5" rx="3.75"/>
+  <!-- ECE Hub: a keycap with an open manual and a green bookmark (the lab sites pick up where you left off).
+       White key on every tab bar; the ink and green are the site's ink and accent tokens. -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#c9c9ce"/>
+  <rect x="2" y="2" width="60" height="54" rx="14" fill="#fff" stroke="#c9c9ce" stroke-width="2"/>
+  <path d="M32 18c-5-3-11-4-17-3v23c6-1 12 0 17 3 5-3 11-4 17-3V15c-6-1-12 0-17 3z" fill="none" stroke="#1d1d1f" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M32 18v23" stroke="#1d1d1f" stroke-width="3"/>
+  <path d="M38 14v20l3.5-3 3.5 3V14z" fill="#0f7b4a"/>
 </svg>
