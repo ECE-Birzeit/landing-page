@@ -4,7 +4,7 @@
 @import '@awesome.me/webawesome/dist/styles/color/variants.css';
 
 /* Web Awesome's tokens, mapped onto the site's own: the same paper and ink, green as the brand,
-   Switzer for every label. Both themes follow, since the site's tokens change with data-theme */
+   Geist for every label. Both themes follow, since the site's tokens change with data-theme */
 html[data-theme] {
   --wa-font-family-body: var(--sans);
   --wa-font-family-heading: var(--sans);

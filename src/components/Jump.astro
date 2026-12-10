@@ -6,7 +6,7 @@ import { langOf, pick } from '../i18n';
 import { common } from '../i18n/strings';
 const t = pick(common.jump, langOf(Astro.url));
 ---
-<button type="button" class="jump-btn" id="jump-open" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
+<button type="button" class="jump-btn" id="jump-open" aria-label={t.search} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
   <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
   <span class="jump-label">{t.search}</span>
   <kbd class="jump-key" aria-hidden="true">⌘K</kbd>

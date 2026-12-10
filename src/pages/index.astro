@@ -1,40 +1,33 @@
 ---
+// The home page: no screenshots, the site's neutral paper and one green accent.
+// The first screen is the useful part: one search for everything, the labs and the schedule tools side
+// by side, and the next date on the academic calendar. English only for now:
+// /ar/ still shows the earlier home page (_legacy-home.astro).
 import Base from '../layouts/Base.astro';
-import { contributors } from '../lib/github';
-import { langOf, pick, localPath, plural } from '../i18n';
-import { home, common } from '../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(home, lang);
-const D = pick(common, lang).days;
-const sec = (n: number) => pick(common, lang).sec.replace('{n}', String(n));
-const u = (p: string) => localPath(lang, p);
-const fill = (str: string, code: string) => str.replace('{code}', code);
 
-// The people behind the hub, from GitHub at build time, shown as cards at the bottom of the page
-const people = await contributors();
-// The maintainer's portrait carries two small links (website, GitHub); everyone else's links to GitHub
-const LEAD = { login: 'mabushelbaia', site: 'https://mabushelbaia.com' };
-const lead = people.find((p) => p.login === LEAD.login);
-const rest = people.filter((p) => p !== lead);
-const nb = (n: string) => n.replace(/-/g, '\u2011'); // keep "Abu-Shelbaia" from breaking at the hyphen
-const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const ext = '<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg>';
-const quick = [
-  'https://github.com/ECE-Birzeit/landing-page/issues/new/choose',
-  'https://github.com/ECE-Birzeit/.github/blob/main/CONTRIBUTING.md',
-  'https://github.com/ECE-Birzeit/lab-template',
-  'https://github.com/mabushelbaia/bzu-course-catalog'
-].map((href, i) => [s.quick[i], href]);
-// The lab cards: names, boards and languages are the manuals' own (English); the buttons are translated
-const labCards = [
-  { id: 'encs4110', lang: 'Assembly · C', name: 'Computer Design Laboratory', plat: 'TM4C123 · ARM Cortex-M4', pdf: 'https://encs4110.birzeit.me/manual/encs4110_manual.pdf' },
-  { id: 'encs4101', lang: 'C', name: 'Embedded Systems Laboratory', plat: 'STM32 · CubeIDE · HAL', pdf: 'https://encs4101.birzeit.me/ENCS4101-Manual.pdf' },
-  { id: 'encs5150', lang: 'Java', name: 'Advanced Computer Systems Engineering Laboratory', plat: 'Android (Java) · Spring Boot', pdf: 'https://encs5150.birzeit.me/ENCS515-Manual-2025.pdf' },
-  { id: 'encs5101', lang: 'Assembly · C++', name: 'Microprocessor and Embedded Systems Laboratory', plat: 'Cortex-M4 · Arduino Mega · Raspberry Pi', pdf: 'https://encs5101.birzeit.me/ENCS5101-Manual.pdf' }
+const labs = [
+  { id: 'encs4110', code: 'ENCS4110', name: 'Computer Design', board: 'TM4C123 LaunchPad', n: 10, url: 'https://encs4110.birzeit.me/' },
+  { id: 'encs4101', code: 'ENCS4101', name: 'Embedded Systems', board: 'STM32, CubeIDE and HAL', n: 8, url: 'https://encs4101.birzeit.me/' },
+  { id: 'encs5150', code: 'ENCS5150', name: 'Advanced Computer Systems', board: 'Android and Spring Boot', n: 10, url: 'https://encs5150.birzeit.me/' },
+  { id: 'encs5101', code: 'ENCS5101', name: 'Microprocessors', board: 'Cortex-M4, Arduino Mega, Raspberry Pi', n: 8, url: 'https://encs5101.birzeit.me/' }
 ];
-const goIcon = '<svg class="ico s rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg>';
+
+// What every lab site has, in one quiet grid; icons in the same 24px grid and stroke
+const features = [
+  { h: 'Board pinout', p: 'Opens over any page, so the datasheet stays closed.', icon: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M3 7h3M3 11h3M3 15h3M18 7h3M18 11h3M18 15h3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>' },
+  { h: 'Register cards', p: 'Tap a register in the code for its bits and datasheet page.', icon: '<path d="m8 8-5 4 5 4M16 8l5 4-5 4M13.5 5l-3 14"/>' },
+  { h: 'Pre-lab quiz', p: 'A few questions before each experiment, each with its why.', icon: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.5 2.5L16 9.5"/>' },
+  { h: 'Picks up where you left off', p: 'The lab and this page offer the experiment you were reading.', icon: '<path d="M6 3h12v18l-6-4-6 4z"/>' },
+  { h: 'Works offline', p: 'Install a lab once and it opens without internet.', icon: '<path d="M2 8.5a15 15 0 0 1 4-2.6M22 8.5a15 15 0 0 0-9.5-3.4M5 12a10 10 0 0 1 3-1.8M19 12a10 10 0 0 0-4-2M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"/>' },
+  { h: 'Code that pastes clean', p: 'No page numbers, broken quotes or wrapped lines.', icon: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>' },
+  { h: 'A setup guide per lab', p: 'Boards, tools and drivers, step by step.', icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
+  { h: 'Fixed within a minute', p: 'A correction is live about a minute after it is pushed.', icon: '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/>' }
+];
+
+const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 ---
-<Base title={s.title} description={s.description} path="/" ogImageAlt={s.ogImageAlt} skip={{ href: "#labs", text: s.skip }} brandHref="#top" showUpdated i18n={s.js}>
+<Base title="ECE Hub: labs, schedules and the calendar for Birzeit ECE" description="Lab manuals, room and course schedules, a timetable builder and the academic calendar for the Department of Electrical and Computer Engineering at Birzeit University." path="/" brandHref="#top" showUpdated skip={{ href: '#start', text: 'Skip to the labs and schedules' }}>
 <Fragment slot="head">
   <script is:inline type="application/ld+json">
 {
@@ -120,663 +113,233 @@ const goIcon = '<svg class="ico s rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M
   ]
 }
 </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap">
-  <link rel="stylesheet" href="/assets/widgets.css">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 </Fragment>
-<style is:global>
-  /* Buttons: one primary, one secondary */
+<Fragment slot="footer">
+  <a href="https://github.com/ECE-Birzeit/landing-page/issues/new/choose">Report a mistake</a>
+  <a href="https://github.com/ECE-Birzeit/.github/blob/main/CONTRIBUTING.md">Contribute</a>
+</Fragment>
 
-  /* Section heads: the heading and, on the right, where to go for more */
-  .sec { border-bottom: 1px solid var(--line) }
-  .sec > .wrap { display: flex; flex-direction: column; gap: 40px; padding-block: 96px }
-  .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px }
-  .sec-head h2 { margin: 0; max-width: 20ch; font: 500 clamp(30px, 3.4vw, 44px)/1.1 var(--sans); letter-spacing: -.025em; text-wrap: balance }
-  .sec-head p { margin: 12px 0 0; max-width: 56ch; font-size: 18px; line-height: 1.6; color: var(--mu2); text-wrap: pretty }
-  @media (max-width: 720px) { .sec > .wrap { gap: 32px; padding-block: 64px } }
-
-  /* ---- Hero (it rises in once on load, from base.css; it is complete without scripts) ------------------------------------------------------------------------------- */
-  .hero { border-bottom: 1px solid var(--line); overflow: clip }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px 80px; align-items: center; padding-block: clamp(64px, 9vw, 120px) }
-  .hero-main { min-width: 0; display: flex; flex-direction: column; gap: 24px }
-  h1 { margin: 0; max-width: 14ch; font: 500 clamp(44px, 5.8vw, 84px)/1.02 var(--sans); letter-spacing: -.035em; text-wrap: balance }
-  .lede { margin: 0; max-width: 40rem; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--mu2); text-wrap: pretty }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px }
-  /* On a phone the buttons stack at full width rather than in a ragged pile */
-  @media (max-width: 480px) { .ctas wa-button { flex: 1 1 100% } .ctas wa-button::part(button) { width: 100% } }
-  /* Where the semester is, from Ritaj's academic calendar */
-  /* This semester, set as type: where the teaching weeks are, and how much the hub covers */
-  .now { display: flex; flex-direction: column; gap: 24px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh) }
-  .now-top { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--mu) }
-  .now-top span:first-child { color: var(--mu2); font-weight: 500 }
-  .now-week { display: flex; align-items: flex-end; gap: 16px; margin-top: -4px }
-  .now-week b { font: 500 clamp(96px, 11vw, 152px)/.8 var(--sans); letter-spacing: -.06em }
-  .now-week b small { font-size: .38em; letter-spacing: -.02em; margin-inline-start: .04em; vertical-align: .95em }
-  .now-week > span { padding-bottom: 8px; font-size: 18px; line-height: 1.2; color: var(--mu2) }
-  .now-left { margin: -12px 0 0; font-size: 14px; color: var(--mu2) }
-  .now-left b { color: var(--i); font-weight: 500 }
-  .now-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding-top: 20px; border-top: 1px solid var(--line) }
-  .now-figs div { display: flex; flex-direction: column-reverse; gap: 4px }
-  .now-figs dt { font-size: 13px; color: var(--mu) }
-  .now-figs dd { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.01em }
-  @media (max-width: 480px) { .now { padding: 20px } .now-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px } }
-  .hs-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px }
-  .hs-row b { font: 500 16px var(--sans) }
-  .hs-row span { font-size: 13px; color: var(--mu) }
-  @media (max-width: 960px) {
-    .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 56px 64px }
-  }
-
-
-  /* ---- Showcases: one tool per row, the words on one side and a working example on the other ---- */
-  .show-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px 64px; align-items: center }
-  .show-row.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) }
-  .show-row.flip .show-text { order: 2 }
-  @media (max-width: 960px) { .show-row, .show-row.flip { grid-template-columns: minmax(0, 1fr) } .show-row.flip .show-text { order: 0 } }
-  .show-text { display: flex; flex-direction: column; align-items: flex-start; gap: 20px }
-  .show-text h2 { margin: 0; font: 500 clamp(30px, 3.4vw, 44px)/1.1 var(--sans); letter-spacing: -.025em; text-wrap: balance }
-  .show-text p { margin: 0; max-width: 46ch; font-size: 18px; line-height: 1.6; color: var(--mu2); text-wrap: pretty }
-  .figs { display: flex; gap: 32px; margin: 4px 0 }
-  .figs div { display: flex; flex-direction: column-reverse; gap: 4px }
-  .figs dt { font-size: 13px; color: var(--mu) }
-  .figs dd { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
-  .ticks { display: flex; flex-direction: column; gap: 12px; margin: 4px 0; padding: 0; list-style: none; font-size: 16px; color: var(--mu2) }
-  .ticks li { display: flex; align-items: center; gap: 12px }
-  .ticks li::before { content: ''; flex: none; width: 8px; height: 8px; border: 1.5px solid var(--mu); border-radius: 2px; background: var(--card) }
-  /* The example: a quiet card with real sections from this semester */
-  .preview { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh); text-decoration: none; transition: border-color .2s var(--ease) }
-  .preview:hover { border-color: var(--line2) }
-  .pv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px }
-  .seg, .chip, .pick { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--mu2) }
-  .seg.on { border-color: var(--i); background: var(--soft); color: var(--i) }
-  .pick { flex: 1; min-width: 120px; border-color: var(--line2); color: var(--i); font: 400 13px var(--mono) }
-  .chip { gap: 8px; font: 400 12px var(--mono); color: var(--i) }
-  .chip::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--c) }
-  .pv-count { margin-inline-start: auto; color: var(--mu) }
-  .pv-count b { color: var(--i); font-weight: 500 }
-  .pv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px; color: var(--mu) }
-  /* Course colours inside the examples: the one in focus in the accent, the rest in neutral steps */
-  .on { --c: var(--ok) } .alt { --c: var(--i) } .mu { --c: var(--mu) }
-  .wk { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 28px repeat(5, 64px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
-  .wk-h { position: relative; border-inline-start: 1px solid var(--line) }
-  .wk-h span { position: absolute; top: 8px; padding-inline-start: 8px; font: 400 12px var(--mono); color: var(--mu) }
-  .wk-d { display: flex; align-items: center; padding-inline-start: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--mu2) }
-  .wk-l { position: relative; border-top: 1px solid var(--line); border-inline-start: 1px solid var(--line); background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: calc(200% / var(--hours)) 100% }
-  .wk-l.free { background-color: var(--soft) }
-  /* Right to left the hours start at the right edge; Arabic day names need a wider column */
-  [dir=rtl] .wk-l { background-position: right top }
-  [dir=rtl] .wk { grid-template-columns: 68px minmax(0, 1fr) }
-  .wk-d { overflow: hidden; white-space: nowrap }
-  .wk-b { position: absolute; top: 8px; bottom: 8px; inset-inline-start: calc(var(--l) * 1% + 2px); width: calc(var(--w) * 1% - 4px); padding: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border: 1px solid color-mix(in srgb, var(--c, var(--mu2)) 70%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--c, var(--mu2)) 12%, var(--card)); font: 400 12px/1.4 var(--mono); color: var(--mu2) }
-  .wk-b b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--c, var(--i)) }
-  .wk-b:not(.on):not(.alt):not(.mu) { --c: var(--mu2) }
-  @media (max-width: 560px) { .preview { padding: 12px } .wk { grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: 28px repeat(5, 52px) } .pick { min-width: 0 }
-    /* On a phone the blocks are too narrow for words: the colours and the chips above carry them */
-    .wk-b { padding: 0; font-size: 0 } .wk-b b { display: none }
-    [dir=rtl] .wk { grid-template-columns: 56px minmax(0, 1fr) } [dir=rtl] .wk-d { padding-inline-start: 8px; font-size: 11px } }
-
-  /* ---- Labs: every lab as a card in its own colour ------------------------------------------ */
-  /* The labs: one row of same-size cards that scrolls sideways (drag, swipe, the arrows or the keyboard),
-     so any number of labs fits. Each card has fixed rows: two lines of name, one of platform, two of usage */
-  .rail { display: flex; gap: 16px; margin-inline: calc(-1 * var(--g)); padding: 4px var(--g) 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--g); scrollbar-width: none; cursor: grab }
-  .rail::-webkit-scrollbar { display: none }
-  .rail.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none }
-  .rail .lab { flex: 0 0 clamp(272px, 28vw, 332px); scroll-snap-align: start }
-  .rail-ctl { display: flex; align-items: center; gap: 8px }
-  .rail-pos { min-width: 56px; font-size: 13px; color: var(--mu); text-align: center; font-variant-numeric: tabular-nums }
-  /* Buttons are Web Awesome's <wa-button>, themed in wa.css; these only size them in their layouts */
-  .arrow::part(label) { display: grid; place-items: center }
-  .arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
-  .lab-links wa-button.open { flex: 1 }
-  /* Start is the card's main action: a quiet filled button that takes the lab's colour when you point at the card */
-  .lab:hover .lab-links wa-button.open, .lab:focus-within .lab-links wa-button.open { --wa-color-neutral-fill-normal: color-mix(in srgb, var(--a) 22%, var(--card)) }
-  .lab-links wa-button.open::part(button) { width: 100% }
-  .lab-links wa-button.open::part(label) { flex: 1; text-align: start }
-  .codeblock wa-copy-button { color: #c9c6be }
-  wa-button [slot=end] svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
-  @media (hover: none) { .arrow { display: none } }
-  .rail-ctl.static .arrow, .rail-ctl.static .rail-pos { display: none }
-  /* The usage line keeps its space before the numbers load, so every card is the same height from the start */
-  .lab-use[hidden] { display: grid !important; visibility: hidden }
-  /* The invitation: a lab card with a dashed edge and a + where the course number goes */
-  .lab.ask { --a: var(--ok); border-style: dashed; border-color: var(--line2); background: transparent; box-shadow: none }
-  .lab.ask .lab-num { color: var(--mu) }
-  .lab.ask .lab-use { display: block; color: var(--mu2); line-height: 1.5 }
-  .lab { position: relative; display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh); transition: border-color .2s var(--ease) }
-  .lab:hover, .lab:focus-within { border-color: var(--a) }
-  .lab-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--mu) }
-  .lab-ens { display: flex; align-items: center; gap: 8px }
-  .lab-ens::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--a) }
-  .lab-num { margin-top: 20px; font: 500 56px/1 var(--sans); letter-spacing: -.035em; margin-inline-start: -4px; font-variant-numeric: tabular-nums }
-  .lab-name { margin: 16px 0 0; height: calc(2 * 1.3em); font: 500 18px/1.3 var(--sans); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
-  .lab-name a { text-decoration: none }
-  .lab-name a::after { content: ''; position: absolute; inset: 0; border-radius: 16px }
-  .lab-plat { margin-top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; color: var(--mu2) }
-  .lab-use { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 16px; min-height: 64px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--mu); font-variant-numeric: tabular-nums }
-  .lab-use b { color: var(--i); font-weight: 500 }
-  .lab-links { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: auto; padding-top: 24px }
-
-  /* ---- This semester in numbers (/stats.json, written daily by the deploy) ------------------- */
-  .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh); overflow: hidden }
-  .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .stats-grid.visits { grid-template-columns: repeat(5, minmax(0, 1fr)) }
-  @media (max-width: 900px) { .stats-grid.visits { grid-template-columns: repeat(6, minmax(0, 1fr)) } .stats-grid.visits .stat { grid-column: span 2 } .stats-grid.visits .stat.v { grid-column: span 3 } }
-  .stat { display: flex; flex-direction: column; gap: 8px; padding: 24px; border-inline-end: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 -1px; margin-inline-end: -1px; min-width: 0 }
-  .stat b { font: 500 40px/1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums }
-  .stat span { font-size: 14px; color: var(--mu2) }
-  .stat small { font-size: 13px; color: var(--mu) }
-  .stat small:empty { display: none }
-  @media (max-width: 560px) { .stat { padding: 20px 16px } .stat b { font-size: 32px } .stat span { font-size: 13px } }
-  .widgets { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .8fr) }
-  .widgets .cell { display: flex; flex-direction: column; gap: 16px; padding: 24px; border-inline-end: 1px solid var(--line); min-width: 0 }
-  .widgets .cell:last-child { border-inline-end: 0 }
-  .w-title h3 { margin: 0; font: 500 16px var(--sans) }
-  @media (max-width: 1000px) { .widgets { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .widgets .cell:first-child { grid-column: 1 / -1; border-inline-end: 0; border-bottom: 1px solid var(--line) } }
-  @media (max-width: 640px) { .widgets { grid-template-columns: minmax(0, 1fr) } .widgets .cell { border-inline-end: 0; border-bottom: 1px solid var(--line) } .widgets .cell:last-child { border-bottom: 0 } }
-  .panel-foot { display: flex; justify-content: space-between; gap: 16px; padding: 12px 24px; border-top: 1px solid var(--line); background: var(--bar); font-size: 13px; color: var(--mu) }
-  .panel-foot span:first-child { font: 400 12px var(--mono) }
-
-  /* ---- A manual you can work in: four things the web manuals do, each with an example ------------ */
-  .why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px 64px; align-items: center }
-  @media (max-width: 960px) { .why { grid-template-columns: minmax(0, 1fr) } }
-  .feats { display: flex; flex-direction: column; margin-top: 32px; border-top: 1px solid var(--line) }
-  .feat { display: grid; grid-template-columns: 10px minmax(0, 1fr); align-items: start; gap: 16px; width: 100%; padding: 20px 8px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color .15s var(--ease) }
-  .feat:hover { background: var(--soft) }
-  .feat .pad { width: 10px; height: 10px; margin-top: 6px; border: 1.5px solid var(--mu2); border-radius: 2px; background: var(--card); transition: background-color .2s var(--ease), border-color .2s var(--ease) }
-  .feat[aria-selected=true] .pad { border-color: var(--ok); background: var(--ok) }
-  .feat b { display: block; font: 500 16px/1.4 var(--sans) }
-  .feat-d { display: block; margin-top: 4px; font-size: 16px; line-height: 1.5; color: var(--mu2) }
-  .demo { border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh); overflow: hidden }
-  .demo-cap { display: flex; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--bar); font-size: 13px; color: var(--mu) }
-  .demo-cap span:last-child { font: 400 12px var(--mono) }
-  .demo-body { min-height: 380px; padding: 24px }
-  /* Below 960px the example sits under the list: the four features become a compact 2 × 2 grid
-     right above it (each example carries its own note), so a tap changes something on screen */
-  @media (max-width: 960px) {
-    .why { row-gap: 16px }
-    .feats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 24px; border-top: 0 }
-    .feat { gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px }
-    .feat[aria-selected=true] { border-color: var(--ok) }
-    .feat .pad { margin-top: 4px}
-    .feat b { font-size: 16px }
-    .feat-d { display: none }
-    .demo-body { min-height: 0 }
-  }
-  .dpanel { display: flex; flex-direction: column; gap: 16px }
-  @keyframes dp-in { from { opacity: 0 } to { opacity: 1 } }
-  @media (prefers-reduced-motion: no-preference) { .dpanel:not([hidden]) { animation: dp-in .25s var(--ease) } }
-  .dnote { margin: 0; font-size: 16px; line-height: 1.55; color: var(--mu2) }
-  .dstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 48px; padding: 12px 16px; white-space: nowrap; border: 1px solid var(--line); border-radius: 10px; font-size: 14px }
-  .dstatus .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mu) }
-  .dstatus small { margin-inline-start: auto; font: 400 12px var(--mono); color: var(--mu); text-align: end }
-  .dresume { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; column-gap: 16px; padding: 20px; border: 1px solid var(--a); border-radius: 10px; background: color-mix(in srgb, var(--a) 8%, var(--card)) }
-  .dresume small { font-size: 13px; color: var(--a) }
-  .dresume b { font: 500 16px/1.35 var(--sans) }
-  .dresume span { font-size: 13px; color: var(--mu) }
-  .dresume i { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; color: var(--a) }
-  .dresults { border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
-  .dresults div { padding: 12px 16px; border-bottom: 1px solid var(--line) }
-  .dresults div:first-child { background: var(--soft) }
-  .dresults div:last-child { border-bottom: 0 }
-  .dresults small { display: block; font-size: 13px; color: var(--mu) }
-  .dresults p { margin: 4px 0 0; font-size: 16px; line-height: 1.5 }
-  .codeblock { border-radius: 10px; background: #141311; color: #e8e6e1; overflow: hidden; border: 1px solid #2a2b29 }
-  .codeblock-bar { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 4px 8px 4px 16px; direction: ltr; border-bottom: 1px solid #2a2b29; font: 400 12px var(--code); color: #8d8f89 }
-  .codeblock pre { direction: ltr; text-align: left; margin: 0; padding: 16px; font: 400 13px/1.7 var(--code); white-space: pre; overflow-x: auto }
-  .codeblock .c { color: #7d8f73 }
-  .log { margin: 0; padding: 0; list-style: none }
-  .log li { display: flex; gap: 16px }
-  .log-rail { display: flex; flex-direction: column; align-items: center; width: 12px }
-  .log-rail::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 4px; border: 1.5px solid var(--line2); border-radius: 2px; background: var(--card) }
-  .log li:first-child .log-rail::before { border-color: var(--ok); background: var(--ok) }
-  .log-rail::after { content: ''; flex: 1; width: 1.5px; background: var(--line) }
-  .log-body { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-bottom: 20px }
-  .log-body small { font-size: 13px; color: var(--mu) }
-  .log-body span:not(.badge) { font-size: 14px; line-height: 1.45 }
-  .badge { align-self: flex-start; margin-top: 4px; font-size: 13px; color: var(--ok) }
-  .badge.wip { color: var(--mu) }
-
-  /* ---- Bring your manual ------------------------------------------------------------------- */
-  /* The last section meets the footer's own hairline */
-  #join { border-bottom: 0 }
-  .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px 64px; align-items: end }
-  .join .ctas { margin: 0 }
-  /* Who built it: round portraits, and an open spot inviting the next contributor */
-  .crew { display: flex; flex-direction: column; gap: 28px; margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line) }
-  .crew-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 32px}
-  .crew-head h3 { margin: 0; font: 500 20px/1.3 var(--sans); letter-spacing: -.01em }
-  .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 28px 16px; margin: 0; padding: 0; list-style: none }
-  .team a { display: flex; flex-direction: column; align-items: center; gap: 2px; color: inherit; text-align: center; text-decoration: none }
-  .team wa-avatar, .team .slot { --size: 112px; flex: none; width: var(--size); height: var(--size); margin-bottom: 12px; border-radius: 50%; outline: 1px solid var(--line); outline-offset: 4px; transition: outline-color .15s }
-  .team wa-avatar { font-size: 26px }
-  @media (max-width: 560px) { .team { grid-template-columns: repeat(2, minmax(0, 1fr)) } .team wa-avatar, .team .slot { --size: 96px } }
-  .team a:hover wa-avatar, .team a:hover .slot { outline-color: var(--line2) }
-  .team b { font-weight: 500; font-size: 16px; text-wrap: balance }
-  .team span:not(.slot) { color: var(--mu); font-size: 13px }
-  .team .slot { display: grid; place-items: center; outline: 0; border: 1.5px dashed var(--line2); color: var(--mu); font-size: 34px; font-weight: 300; transition: border-color .15s }
-  .team .you a:hover .slot { border-color: var(--ok) }
-  .team .you b { color: var(--i) }
-  /* The maintainer: the same portrait, with two small links underneath */
-  .team .lead { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center }
-  .team .icons { display: flex; gap: 12px; margin-top: 4px }
-  .team .icons a { display: flex; color: var(--mu); transition: color .15s }
-  .team .icons a:hover { color: var(--i) }
-  .team .icons svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.2 }
-  .team .icons svg.fill { fill: currentColor; stroke: none }
-  .quick { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px }
-  .quick a { display: inline-flex; align-items: baseline; gap: 4px; color: var(--mu2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; transition: color .15s, text-decoration-color .15s }
-  .quick a:hover { color: var(--i); text-decoration-color: currentColor }
-  .quick .ext { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
-  @media (max-width: 860px) { .join { grid-template-columns: minmax(0, 1fr); align-items: start } }
-
-
-</style>
-
-<main id="top">
-  <section class="hero">
+<main class="sx">
+  <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <div class="hero-main">
-        <h1>{s.h1}</h1>
-        <p class="lede">{s.lede}</p>
-        <div class="ctas">
-          <wa-button variant="brand" size="l" href="#labs">{s.browseLabs} <span slot="end" aria-hidden="true"><svg class="ico s" viewBox="0 0 12 12"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5"/></svg></span></wa-button>
-          <wa-button appearance="outlined" size="l" href={u('/schedules/')}>{s.openSchedules} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-        </div>
-      </div>
-
-      <aside class="now" aria-labelledby="now-term">
-        <div class="now-top"><span id="now-term">{s.thisSemester}</span><span>{s.fromRitaj}</span></div>
-        <div class="now-week"><b id="now-n">··</b><span id="now-l" set:html={s.teachingWeek} /></div>
-        <div id="hero-track"></div>
-        <p class="now-left" id="now-left" hidden></p>
-        <dl class="now-figs">
-          <div><dt>{s.figs.courses}</dt><dd data-count="course">1,171</dd></div>
-          <div><dt>{s.figs.instructors}</dt><dd data-count="instructor">714</dd></div>
-          <div><dt>{s.figs.rooms}</dt><dd data-count="room">260</dd></div>
-          <div><dt>{s.figs.manuals}</dt><dd data-labs-n>4</dd></div>
-        </dl>
-      </aside>
-
+      <h1 id="hero-h">Everything ECE, one search away.</h1>
+      <p class="sub">Lab manuals, room schedules and the academic calendar for Birzeit ECE.</p>
+      <button type="button" class="find" id="find" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="find-text"><span class="find-long">Search a lab, course, room or instructor</span><span class="find-short">Labs, courses, rooms, people</span></span>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+      <p class="find-try">Try <button type="button" data-q="Masri207">Masri207</button>, <button type="button" data-q="ENCS4110">ENCS4110</button> or <button type="button" data-q="Embedded">Embedded</button></p>
+      <a class="resume" id="resume" href="#" hidden><span class="resume-tag">Continue</span><span class="resume-text"></span><Fragment set:html={chevron} /></a>
     </div>
   </section>
 
-  <section class="sec" id="labs" aria-labelledby="labs-h">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 id="labs-h">{s.labsH}</h2>
-          <p>{s.labsP}</p>
-        </div>
-        <div class="rail-ctl">
-          <wa-button appearance="outlined" class="arrow" id="rail-prev"><span class="vh">{s.prevLabs}</span><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg></wa-button>
-          <span class="rail-pos" id="rail-pos" aria-live="polite"></span>
-          <wa-button appearance="outlined" class="arrow" id="rail-next"><span class="vh">{s.nextLabs}</span><svg class="rtl-flip" viewBox="0 0 18 18" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg></wa-button>
-          <wa-button appearance="outlined" href={u('/labs/')}>{s.allLabs} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-        </div>
-      </div>
-      <div class="rail" id="rail" tabindex="0" aria-label={s.railLabel}>
-        {labCards.map((l) => { const code = l.id.toUpperCase(); return (
-        <article class="lab" data-lab={l.id} data-code={code}>
-          <div class="lab-top"><span class="lab-ens">ENCS</span><span class="lab-lang">{l.lang}</span></div>
-          <span class="lab-num" aria-hidden="true">{code.slice(4)}</span>
-          <h3 class="lab-name" lang="en"><a href={`https://${l.id}.birzeit.me/`} target="_blank" rel="noopener">{l.name}</a></h3>
-          <span class="lab-plat">{l.plat}</span>
-          <div class="lab-use" data-use={l.id} hidden><span><b data-u="students"></b> {s.use.students}</span><span><b data-u="experiment_views"></b> {s.use.views}</span><span><b data-u="experiments"></b> {s.use.experiments}</span></div>
-          <div class="lab-links">
-            <wa-button class="open" variant="neutral" appearance="filled" size="s" href={`https://${l.id}.birzeit.me/`} aria-label={fill(s.startLab, code)} target="_blank" rel="noopener">{s.start} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-            <wa-button appearance="outlined" size="s" href={l.pdf} aria-label={fill(s.pdfLabel, code)} target="_blank" rel="noopener">{s.pdf}</wa-button>
-            <wa-button appearance="outlined" size="s" href={`https://${l.id}.birzeit.me/setup/`} aria-label={fill(s.setupLabel, code)} target="_blank" rel="noopener">{s.setup}</wa-button>
-          </div>
-        </article>
-        ); })}
-        <article class="lab ask" data-lab="ask">
-          <div class="lab-top"><span class="lab-ens">{s.ask.ens}</span><span>{s.ask.open}</span></div>
-          <span class="lab-num" aria-hidden="true">+</span>
-          <h3 class="lab-name"><a href="mailto:support@birzeit.me?subject=New%20lab%20manual">{s.ask.name}</a></h3>
-          <span class="lab-plat">{s.ask.plat}</span>
-          <div class="lab-use"><span>{s.ask.use}</span></div>
-          <div class="lab-links">
-            <wa-button class="open" variant="neutral" appearance="filled" size="s" href="mailto:support@birzeit.me?subject=New%20lab%20manual">{s.ask.touch} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-            <wa-button appearance="outlined" size="s" href="https://github.com/ECE-Birzeit" target="_blank" rel="noopener">GitHub</wa-button>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-  <section class="sec" id="why" aria-labelledby="why-h">
-    <div class="wrap">
-      <div class="why">
-        <div>
-          <div class="sec-head"><div><h2 id="why-h">{s.whyH}</h2></div></div>
-          <div class="feats" role="tablist" aria-label={s.featsLabel} aria-orientation="vertical">
-            <button type="button" class="feat" role="tab" id="ft-offline" aria-controls="dp-offline" aria-selected="true">
-              <span class="pad" aria-hidden="true"></span><span><b>{s.feats[0][0]}</b><span class="feat-d">{s.feats[0][1]}</span></span>
-            </button>
-            <button type="button" class="feat" role="tab" id="ft-resume" aria-controls="dp-resume" aria-selected="false" tabindex="-1">
-              <span class="pad" aria-hidden="true"></span><span><b>{s.feats[1][0]}</b><span class="feat-d">{s.feats[1][1]}</span></span>
-            </button>
-            <button type="button" class="feat" role="tab" id="ft-copy" aria-controls="dp-copy" aria-selected="false" tabindex="-1">
-              <span class="pad" aria-hidden="true"></span><span><b>{s.feats[2][0]}</b><span class="feat-d">{s.feats[2][1]}</span></span>
-            </button>
-            <button type="button" class="feat" role="tab" id="ft-current" aria-controls="dp-current" aria-selected="false" tabindex="-1">
-              <span class="pad" aria-hidden="true"></span><span><b>{s.feats[3][0]}</b><span class="feat-d">{s.feats[3][1]}</span></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="demo">
-          <div class="demo-cap"><span>{s.example}</span><span id="demo-which">encs5101.birzeit.me</span></div>
-          <div class="demo-body">
-            <div class="dpanel" role="tabpanel" id="dp-offline" aria-labelledby="ft-offline">
-              <div class="dstatus" aria-hidden="true"><span class="dot"></span>{s.offline.status}<small>encs5101.birzeit.me · {s.offline.installed}</small></div>
-              <div class="dresults">
-                <div><small>{s.offline.saved.replace('{n}', '1')}</small><p lang="en">ARM Assembly and Keil uVision5</p></div>
-                <div><small>{s.offline.saved.replace('{n}', '2')}</small><p lang="en">Flow Control Instructions</p></div>
-                <div><small>{s.offline.saved.replace('{n}', '3')}</small><p lang="en">Introduction to Microcontrollers and Arduino</p></div>
-              </div>
-              <p class="dnote">{s.offline.note}</p>
-            </div>
-
-            <div class="dpanel" role="tabpanel" id="dp-resume" aria-labelledby="ft-resume" hidden>
-              <div class="dresume" data-lab="encs5101" aria-hidden="true">
-                <small>{s.resume.cont}</small>
-                <b>{pick(common, lang).w.exp.replace('{n}', '3')} · <span lang="en">Introduction to Microcontrollers and Arduino</span></b>
-                <span>{s.resume.materials}</span>
-                <i><svg class="ico rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg></i>
-              </div>
-              <p class="dnote">{s.resume.note}</p>
-            </div>
-
-            <div class="dpanel" role="tabpanel" id="dp-copy" aria-labelledby="ft-copy" hidden>
-              <div class="codeblock" dir="ltr">
-                <div class="codeblock-bar"><span>main.c</span><wa-copy-button from="code-pwm" copy-label={s.copy.copy} success-label={s.copy.copied}></wa-copy-button></div>
-<pre id="code-pwm"><code><span class="c">/* Start PWM on TIM2, channel 1 */</span>
-HAL_TIM_PWM_Start(&amp;htim2, TIM_CHANNEL_1);
-
-<span class="c">/* duty: 0..999 maps to 0..100 % */</span>
-__HAL_TIM_SET_COMPARE(&amp;htim2, TIM_CHANNEL_1, duty);</code></pre>
-              </div>
-              <p class="dnote">{s.copy.note}</p>
-            </div>
-
-            <div class="dpanel" role="tabpanel" id="dp-current" aria-labelledby="ft-current" hidden>
-              <ol class="log">
-                <li><span class="log-rail" aria-hidden="true"></span><span class="log-body"><small>{s.current.merged}</small><span lang="en">fix: correct the ADC sample-time table</span><span class="badge">{s.current.live}</span></span></li>
-                <li><span class="log-rail" aria-hidden="true"></span><span class="log-body"><small>{s.current.merged}</small><span lang="en">docs: add a wiring photo to the stepper-motor lab</span><span class="badge">{s.current.live}</span></span></li>
-                <li><span class="log-rail" aria-hidden="true"></span><span class="log-body"><small>{s.current.issue}</small><span>{s.current.fix3}</span><span class="badge wip">{s.current.wip}</span></span></li>
-              </ol>
-              <p class="dnote">{s.current.note}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="sec show" id="schedules" aria-labelledby="sched-h">
-    <div class="wrap">
-      <div class="show-row">
-        <div class="show-text">
-          <h2 id="sched-h">{s.schedH}</h2>
-          <p>{s.schedP}</p>
-          <dl class="figs">
-            <div><dt>{s.figs.courses}</dt><dd data-count="course">1,171</dd></div>
-            <div><dt>{s.figs.instructors}</dt><dd data-count="instructor">714</dd></div>
-            <div><dt>{s.figs.rooms}</dt><dd data-count="room">260</dd></div>
-          </dl>
-          <wa-button appearance="outlined" href={u('/schedules/')}>{s.openSchedules} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-        </div>
-        <a class="preview" href={u('/schedules/?view=room&q=Masri207')} aria-label={s.schedExample}>
-          <div class="pv-top"><span class="seg">{s.views.instructor}</span><span class="seg">{s.views.course}</span><span class="seg on">{s.views.room}</span><span class="pick">Masri207</span></div>
-          <div class="wk" style="--hours:10"><div></div><div class="wk-h"><span style="inset-inline-start:0%">08:00</span><span style="inset-inline-start:20%">10:00</span><span style="inset-inline-start:40%">12:00</span><span style="inset-inline-start:60%">14:00</span><span style="inset-inline-start:80%">16:00</span></div><div class="wk-d">{D.S}</div><div class="wk-l"><span class="wk-b " style="--l:30.00;--w:28.33"><b>ENCS4110</b>{sec(5)}</span></div><div class="wk-d">{D.M}</div><div class="wk-l"><span class="wk-b " style="--l:0.00;--w:28.33"><b>ENCS4110</b>{sec(1)}</span><span class="wk-b " style="--l:30.00;--w:28.33"><b>ENCS4110</b>{sec(6)}</span></div><div class="wk-d">{D.T}</div><div class="wk-l"><span class="wk-b " style="--l:30.00;--w:28.33"><b>ENCS4110</b>{sec(2)}</span><span class="wk-b on" data-lab="encs4110" style="--l:60.00;--w:28.33"><b>ENCS4110</b>{sec(3)}</span></div><div class="wk-d">{D.W}</div><div class="wk-l"><span class="wk-b alt" style="--l:0.00;--w:28.33"><b>ENCS5101</b>{sec(1)}</span><span class="wk-b " style="--l:30.00;--w:28.33"><b>ENCS4110</b>{sec(7)}</span></div><div class="wk-d">{D.R}</div><div class="wk-l"><span class="wk-b " style="--l:60.00;--w:28.33"><b>ENCS4110</b>{sec(4)}</span></div></div>
-          <div class="pv-foot"><span>{s.schedFoot}</span><span lang="en">First Semester 2026/2027</span></div>
-        </a>
-      </div>
-    </div>
-  </section>
-  <section class="sec show" id="builder" aria-labelledby="build-h">
-    <div class="wrap">
-      <div class="show-row flip">
-        <div class="show-text">
-          <h2 id="build-h">{s.buildH}</h2>
-          <p>{s.buildP}</p>
-          <ul class="ticks">
-            {s.ticks.map((t) => <li>{t}</li>)}
-          </ul>
-          <wa-button appearance="outlined" href={u('/timetable/')}>{s.buildTimetable} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-        </div>
-        <a class="preview" href={u('/timetable/?c=ENCS4110,ENCS3320,ENEE2360')} aria-label={s.buildExample}>
-          <div class="pv-top"><span class="chip on" data-lab="encs4110">ENCS4110</span><span class="chip alt">ENCS3320</span><span class="chip mu">ENEE2360</span><span class="pv-count" set:html={s.of108} /></div>
-          <div class="wk" style="--hours:7"><div></div><div class="wk-h"><span style="inset-inline-start:0%">08:00</span><span style="inset-inline-start:28.5714%">10:00</span><span style="inset-inline-start:57.1429%">12:00</span><span style="inset-inline-start:85.7143%">14:00</span></div><div class="wk-d">{D.S}</div><div class="wk-l"><span class="wk-b alt" style="--l:42.86;--w:19.05"><b>ENCS3320</b>Masri406</span><span class="wk-b mu" style="--l:64.29;--w:19.05"><b>ENEE2360</b>Masri306</span></div><div class="wk-d">{D.M}</div><div class="wk-l"><span class="wk-b on" data-lab="encs4110" style="--l:0.00;--w:40.48"><b>ENCS4110</b>Masri207</span><span class="wk-b alt" style="--l:42.86;--w:19.05"><b>ENCS3320</b>Masri406</span><span class="wk-b mu" style="--l:64.29;--w:19.05"><b>ENEE2360</b>Masri306</span></div><div class="wk-d">{D.T}</div><div class="wk-l free"></div><div class="wk-d">{D.W}</div><div class="wk-l free"></div><div class="wk-d">{D.R}</div><div class="wk-l free"></div></div>
-          <div class="pv-foot"><span>{s.buildFoot}</span><span>{s.noOverlaps}</span></div>
-        </a>
-      </div>
-    </div>
-  </section>
-  <section class="sec" id="numbers" aria-labelledby="numbers-h">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 id="numbers-h">{s.numbersH}</h2>
-          <p id="numbers-note">{s.numbersP}</p>
-        </div>
-        <wa-button appearance="outlined" href={u('/stats/')}>{s.allInsights} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-      </div>
-      <div class="panel">
-        <div class="stats-grid" id="stats-grid">
-          <div class="stat v" hidden><b data-visit="students">0</b><span>{s.stat.students}</span><small id="since-note"></small></div>
-          <div class="stat v" hidden><b data-visit="experiment_views">0</b><span>{s.stat.views}</span><small id="per-note"></small></div>
-          <div class="stat"><b data-stat="manuals">4</b><span>{s.stat.manuals}</span></div>
-          <div class="stat"><b data-stat="experiments">26</b><span>{s.stat.experiments}</span></div>
-          <div class="stat"><b data-stat="code_listings">128</b><span>{s.stat.listings}</span></div>
-        </div>
-        <div class="widgets" id="widgets" hidden>
-          <div class="cell"><div class="w-title"><h3>{s.studentsPerDay}</h3><span id="w-daily-note"></span></div><div id="w-daily"></div></div>
-          <div class="cell"><div class="w-title"><h3>{s.whenTheyRead}</h3><span id="w-heat-note"></span></div><div id="w-heat"></div></div>
-          <div class="cell"><div class="w-title"><h3>{s.studentsByLab}</h3></div><div id="w-labs"></div></div>
-        </div>
-        <div class="panel-foot"><span>{s.fromAnalytics}</span><span id="stats-when">{s.updatedDaily}</span></div>
-      </div>
-    </div>
-  </section>
-  <section class="sec" id="join" aria-labelledby="join-h">
-    <div class="wrap">
-      <div class="join">
-        <div class="sec-head">
-          <div>
-            <h2 id="join-h">{s.joinH}</h2>
-            <p>{s.joinP}</p>
-          </div>
-        </div>
-        <div class="ctas">
-          <wa-button variant="neutral" appearance="filled" size="l" href="mailto:support@birzeit.me?subject=New%20lab%20manual">{s.bringManual} <span slot="end" aria-hidden="true" set:html={goIcon} /></wa-button>
-          <wa-button appearance="outlined" size="l" href="https://github.com/ECE-Birzeit" target="_blank" rel="noopener">GitHub <span slot="end" aria-hidden="true"><svg class="cta-ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></span></wa-button>
-        </div>
-      </div>
-      <div class="crew" aria-labelledby="crew-h">
-        <div class="crew-head">
-          <h3 id="crew-h">{s.contributors}</h3>
-          <nav class="quick" aria-label={s.contribute}>
-            {quick.map(([t, href]) => <a href={href} target="_blank" rel="noopener">{t}<Fragment set:html={ext} /></a>)}
-          </nav>
-        </div>
-        <ul class="team">
-          {lead && (
-            <li class="lead">
-              <wa-avatar image={`${lead.avatar}&s=256`} label={lead.name} initials={initials(lead.name)} loading="lazy"></wa-avatar>
-              <b>{nb(lead.name)}</b>
-              <span class="icons">
-                <a href={LEAD.site} target="_blank" rel="noopener" aria-label={s.website} title={LEAD.site.replace(/^https?:\/\//, '')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c1.8 1.8 2.6 4 2.6 6.5S9.8 12.7 8 14.5M8 1.5C6.2 3.3 5.4 5.5 5.4 8s.8 4.7 2.6 6.5"/></svg></a>
-                <a href={lead.url} target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="fill" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg></a>
-              </span>
-            </li>
-          )}
-          {rest.map((p) => (
+  <section class="start" id="start" aria-label="Labs and schedules">
+    <div class="wrap start-grid">
+      <div class="group">
+        <h2>Labs</h2>
+        <ul class="lab-grid">
+          {labs.map((l) => (
             <li>
-              <a href={p.url} target="_blank" rel="noopener" title={plural(lang, s.commits, p.commits)}>
-                <wa-avatar image={`${p.avatar}&s=256`} label={p.name} initials={initials(p.name)} loading="lazy"></wa-avatar>
-                <b>{nb(p.name)}</b>
-                <span>@{p.login}</span>
+              <a class="lab" href={l.url} data-lab={l.id}>
+                <span class="lab-code">{l.code}</span>
+                <span class="lab-name">{l.name}</span>
+                <span class="lab-board">{l.board}</span>
+                <span class="lab-foot"><span class="lab-n">{l.n} experiments</span><span class="lab-go" data-go>Start<Fragment set:html={chevron} /></span></span>
               </a>
             </li>
           ))}
-          <li class="you">
-            <a href="https://github.com/ECE-Birzeit/.github/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">
-              <span class="slot" aria-hidden="true">+</span>
-              <b>{s.yourName}</b>
-              <span>{s.contribute}</span>
-            </a>
-          </li>
+        </ul>
+      </div>
+      <div class="group">
+        <h2>Your week</h2>
+        <ul class="tool-grid">
+          <li><a class="tool" href="/schedules/">
+            <Fragment set:html={ico('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>')} />
+            <span class="tool-body"><span class="tool-name">Weekly schedules</span><span class="tool-line">Any course, room or instructor, and what runs there now.</span></span>
+            <Fragment set:html={chevron} />
+          </a></li>
+          <li><a class="tool" href="/timetable/">
+            <Fragment set:html={ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>')} />
+            <span class="tool-body"><span class="tool-name">Timetable builder</span><span class="tool-line">Fit next semester’s courses into a week with no overlaps.</span></span>
+            <Fragment set:html={chevron} />
+          </a></li>
+          <li><a class="tool" href="/calendar/">
+            <Fragment set:html={ico('<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor"/>')} />
+            <span class="tool-body"><span class="tool-name">Academic calendar</span><span class="tool-line" id="next-date">Holidays, deadlines and exams, from Ritaj.</span></span>
+            <Fragment set:html={chevron} />
+          </a></li>
         </ul>
       </div>
     </div>
   </section>
+
+  <section class="every" aria-labelledby="every-h">
+    <div class="wrap">
+      <h2 id="every-h">In every lab site.</h2>
+      <ul class="feat-grid">
+        {features.map((f) => (
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={f.icon} />
+            <h3>{f.h}</h3>
+            <p>{f.p}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-h">
+    <div class="wrap close-row">
+      <div>
+        <h2 id="close-h">Teaching a lab? Bring your manual.</h2>
+        <p>Every manual here is open source and starts from the same template.</p>
+      </div>
+      <div class="ctas">
+        <a class="btn" href="https://github.com/ECE-Birzeit/lab-template">Use the lab template</a>
+        <a class="more" href="https://github.com/ECE-Birzeit/.github/blob/main/CONTRIBUTING.md">How to contribute<Fragment set:html={chevron} /></a>
+      </div>
+    </div>
+  </section>
 </main>
-<script>
-  import '@awesome.me/webawesome/dist/components/avatar/avatar.js';
-</script>
 
-
-<script is:inline src="/assets/widgets.js"></script>
 <script is:inline>
   (function () {
-    var root = document.documentElement;
-
-    function all(sel, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(sel)); }
-    function pad(n) { return String(n).padStart(2, '0'); }
-    var W = window.ECEWidgets, T = I18N.s, AR = I18N.lang === 'ar';
-
-    // Which lab and which link people use; GA treats the lab subdomains as internal links
-    document.getElementById('labs').addEventListener('click', function (e) {
-      var a = e.target.closest('a, wa-button'), lab = a && a.closest('[data-code]');
-      if (!lab || typeof gtag !== 'function') return;
-      var kind = a.classList.contains('open') ? 'manual' : a.closest('h3') ? 'title' : a.textContent.trim().toLowerCase();
-      gtag('event', 'lab_click', { lab: lab.dataset.code, link_type: kind, link_url: a.href });
-    });
-
-    // The lab row: arrows step one card, the row can be dragged with a mouse; 'n–m of N' says what is in view
-    (function () {
-      var rail = document.getElementById('rail'), cards = all('.lab', rail), prev = document.getElementById('rail-prev'), next = document.getElementById('rail-next');
-      var step = function () { return cards[0].getBoundingClientRect().width + 16; };
-      // Right to left the row starts at the right and scrollLeft runs from 0 down to minus the overflow
-      var sign = AR ? -1 : 1, pos = function () { return Math.abs(rail.scrollLeft); };
-      function state() {
-        var max = rail.scrollWidth - rail.clientWidth;
-        prev.disabled = pos() < 4; next.disabled = pos() > max - 4;
-        var first = Math.round(pos() / step()), shown = Math.max(1, Math.floor((rail.clientWidth - 16) / step() + .05));
-        var last = Math.min(cards.length, first + shown);
-        document.getElementById('rail-pos').textContent = L('of', { a: max < 4 ? String(cards.length) : last - first > 1 ? (first + 1) + '–' + last : String(last), n: cards.length });
-        document.querySelector('.rail-ctl').classList.toggle('static', max < 4);
-      }
-      prev.addEventListener('click', function () { rail.scrollBy({ left: -sign * step(), behavior: 'smooth' }); });
-      next.addEventListener('click', function () { rail.scrollBy({ left: sign * step(), behavior: 'smooth' }); });
-      rail.addEventListener('scroll', state, { passive: true });
-      window.addEventListener('resize', state);
-      rail.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowRight') { e.preventDefault(); (AR ? prev : next).click(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); (AR ? next : prev).click(); }
-      });
-      // Mouse drag; a drag never counts as a click on a link inside a card
-      var down = null, moved = 0;
-      rail.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button) return; down = { x: e.clientX, s: rail.scrollLeft }; moved = 0; });
-      window.addEventListener('pointermove', function (e) {
-        if (!down) return;
-        moved = Math.abs(e.clientX - down.x);
-        if (moved > 4) { rail.classList.add('dragging'); rail.scrollLeft = down.s - (e.clientX - down.x); }
-      });
-      window.addEventListener('pointerup', function () {
-        if (!down) return;
-        down = null;
-        if (rail.classList.contains('dragging')) {
-          rail.classList.remove('dragging');
-          var i = Math.round(pos() / step());
-          rail.scrollTo({ left: sign * i * step(), behavior: 'smooth' });
-        }
-      });
-      rail.addEventListener('click', function (e) { if (moved > 4) { e.preventDefault(); e.stopPropagation(); } }, true);
-      state();
-    })();
-
-    all('[data-labs-n]').forEach(function (e) { e.textContent = all('#rail .lab:not(.ask)').length; });
-
-    // The semester and the catalog's counts, from bzu-course-catalog (the data the schedules use)
-    fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/index.json').then(function (r) { return r.json(); }).then(function (idx) {
-      // The semester in the hero: its name, the teaching week we are in, and the bar to the exams
-      var cur = idx.current, wk = cur && W.week(cur);
-      if (cur) {
-        document.getElementById('now-term').textContent = cur.name;
-        W.semester(document.getElementById('hero-track'), cur);
-        var left = W.left(cur), box = document.getElementById('now-left');
-        if (left) { box.innerHTML = left; box.hidden = false; }
-      }
-      if (wk) {
-        var done = wk.now > wk.of;
-        // "6th teaching week"; once teaching is over, "17 weeks taught"
-        var n = done ? wk.of : wk.now, ord = W.ordinal(n);
-        document.getElementById('now-n').innerHTML = done || AR ? n : n + '<small>' + ord.slice(-2) + '</small>';
-        document.getElementById('now-l').innerHTML = done ? T.weeksTaught : T.teachingWeek;
-      }
-      var term = (idx.published_terms || Object.keys(idx.terms))[0], n = idx.terms[term].counts || {};
-      all('[data-count]').forEach(function (el) { if (n[el.dataset.count + 's'] != null) el.textContent = W.fmt(n[el.dataset.count + 's']); });
-    }).catch(function () {});
-
-    // This semester in numbers: the deploy writes /stats.json daily; the numbers in the HTML are a fallback
-    W.load().then(function (s) {
-      if (!s) return;
-      all('[data-stat]').forEach(function (el) {
-        if (s[el.dataset.stat] == null) return;
-        el.textContent = W.fmt(s[el.dataset.stat]);
-      });
-      if (s.generated_at) document.getElementById('stats-when').textContent = L('counted', { date: new Date(s.generated_at.slice(0, 10) + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short', year: 'numeric' }) });
-      var v = s.visitors;
-      if (!v || !v.students) return;
-      all('[data-visit]').forEach(function (el) { el.parentNode.hidden = false; el.textContent = W.fmt(v[el.dataset.visit]); });
-      document.getElementById('stats-grid').classList.add('visits');
-      var first = v.daily && v.daily.length ? W.day(v.daily[0][0]) : null;
-      document.getElementById('since-note').textContent = first ? L('since', { date: W.short(first) }) : '';
-      document.getElementById('per-note').textContent = L('perStudent', { n: (v.experiment_views / v.students).toLocaleString(I18N.locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
-      if (v.term) document.getElementById('numbers-note').textContent = L('termNote', { term: v.term });
-      all('[data-use]').forEach(function (el) {
-        var l = s.labs && s.labs[el.dataset.use];
-        if (!l || l.students == null) return;
-        all('[data-u]', el).forEach(function (b) { b.textContent = W.fmt(l[b.dataset.u]); });
-        el.hidden = false;
-      });
-      W.daily(document.getElementById('w-daily'), v, 120);
-      if (first) document.getElementById('w-daily-note').textContent = L('since', { date: W.short(first) });
-      W.heat(document.getElementById('w-heat'), v, 7, 23, [8, 12, 16, 20]);
-      var best = W.busiest(v);
-      document.getElementById('w-heat-note').textContent = L('busiest', { day: W.DAYS[best[0]], h: pad(best[1]) });
-      W.labBars(document.getElementById('w-labs'), s.labs, 'students');
-      document.getElementById('widgets').hidden = false;
-    }).catch(function () {});
-
-    // A manual you can work in: tabs with arrow keys; the example crossfades
-    var feats = all('.feat'), dpanels = all('.dpanel');
-    var hosts = ['encs5101.birzeit.me', 'encs5101.birzeit.me', 'encs4101.birzeit.me', 'github.com/ECE-Birzeit'];
-    function selectTab(i) {
-      feats.forEach(function (t, j) { t.setAttribute('aria-selected', j === i ? 'true' : 'false'); t.tabIndex = j === i ? 0 : -1; });
-      dpanels.forEach(function (p, j) { p.hidden = j !== i; });
-      document.getElementById('demo-which').textContent = hosts[i];
+    // The big search box and its examples open the header's search (Jump), with the example typed in
+    function openJump(q) {
+      var b = document.getElementById('jump-open'); if (!b) return;
+      b.click();
+      if (q == null) return;
+      setTimeout(function () { var i = document.getElementById('jump-q'); if (!i) return; i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }, 60);
     }
-    feats.forEach(function (f, i) { f.addEventListener('click', function () { selectTab(i); }); });
-    document.querySelector('.feats').addEventListener('keydown', function (e) {
-      var i = feats.indexOf(document.activeElement), d = { ArrowRight: AR ? -1 : 1, ArrowDown: 1, ArrowLeft: AR ? 1 : -1, ArrowUp: -1 }[e.key];
-      if (i === -1 || !d) return;
-      e.preventDefault();
-      var k = (i + d + feats.length) % feats.length;
-      selectTab(k); feats[k].focus();
-    });
-    document.addEventListener('click', function (e) {
-      var b = e.target.closest('.copy');
-      if (!b || !navigator.clipboard) return;
-      navigator.clipboard.writeText(b.closest('.codeblock').querySelector('pre').textContent).then(function () {
-        var was = b.dataset.was || (b.dataset.was = b.textContent);
-        b.textContent = T.copied;
-        clearTimeout(b.reset);
-        b.reset = setTimeout(function () { b.textContent = was; }, 1600);
-      }, function () {});
-    });
+    document.getElementById('find').addEventListener('click', function () { openJump(null); });
+    document.querySelectorAll('.find-try [data-q]').forEach(function (b) { b.addEventListener('click', function () { openJump(b.dataset.q); }); });
 
+    // A lab tile, and the line under the search, offer to continue where that lab's site left its last
+    // experiment in a cookie on .birzeit.me; the most recent one goes under the search
+    var latest = null;
+    document.querySelectorAll('.lab[data-lab]').forEach(function (a) {
+      var m = document.cookie.match(new RegExp('(?:^|; )ece-last-' + a.dataset.lab + '=([^;]*)'));
+      if (!m) return;
+      var e; try { e = JSON.parse(decodeURIComponent(m[1])); } catch (err) { return; }
+      if (!e || typeof e.url !== 'string' || !/^https:\/\/[a-z0-9]+\.birzeit\.me\//.test(e.url)) return;
+      var n = String(e.n).replace(/\D/g, '');
+      a.href = e.url;
+      a.querySelector('[data-go]').firstChild.textContent = 'Continue Exp ' + n;
+      a.classList.add('is-resume');
+      var code = a.querySelector('.lab-code').textContent;
+      a.setAttribute('aria-label', 'Continue ' + code + ': ' + (e.title || 'your last experiment'));
+      if (!latest || (e.t || 0) > latest.t) latest = { t: e.t || 0, url: e.url, text: code + ', Exp ' + n + (e.title ? ': ' + e.title : '') };
+    });
+    if (latest) {
+      var r = document.getElementById('resume');
+      r.href = latest.url; r.querySelector('.resume-text').textContent = latest.text; r.hidden = false;
+    }
+
+    // The calendar tile names the next date students look for (not staff-only days), read from the same
+    // file the calendar page uses; it keeps its plain line if the file can't be read
+    fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hebron' }), next = null;
+      Object.keys(d.years || {}).forEach(function (y) {
+        (d.years[y].events || []).forEach(function (e) {
+          if (e.kind === 'staff' || e.kind === 'ceremony') return;
+          if ((e.end || e.date) >= today && (!next || e.date < next.date)) next = e;
+        });
+      });
+      if (!next) return;
+      var when = next.date <= today ? 'Now' : new Date(next.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      document.getElementById('next-date').textContent = when + ': ' + next.title;
+    }).catch(function () {});
   })();
 </script>
+
+<style is:global>
+  /* Green tokens: --green is the site's accent (--ok), kept as its own name on this page */
+  html:root { --green: var(--ok); --green-ink: var(--on-ok); --green-hover: var(--ok-hover); --green-soft: var(--ok-soft) }
+
+  .sx h1, .sx h2 { margin: 0; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; color: var(--i) }
+  .sx :focus-visible { outline: 2px solid var(--green); outline-offset: 3px }
+  .sx .chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease) }
+  .sx a:hover .chev { transform: translateX(2px) }
+
+  /* Hero: the headline, one line, and a search box that does the work */
+  .sx .hero { padding-block: clamp(56px, 8vw, 104px) 48px; text-align: center }
+  .sx .hero h1 { max-width: 15ch; margin-inline: auto; font-size: clamp(40px, 6vw, 76px); line-height: 1.03 }
+  .sx .hero .sub { max-width: 34ch; margin: 18px auto 0; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.4; color: var(--mu); text-wrap: balance }
+  .sx .find { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 600px; height: 60px; margin: 36px auto 0; padding: 0 12px 0 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--mu); font: 400 17px var(--sans); text-align: left; cursor: text; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .05); transition: border-color .2s var(--ease), box-shadow .2s var(--ease) }
+  .sx .find:hover { border-color: var(--line2) }
+  .sx .find svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round }
+  .sx .find-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .sx .find kbd { flex: none }
+  .sx .find-short { display: none }
+  .sx .find-try { margin: 14px 0 0; font-size: 15px; color: var(--mu) }
+  .sx .find-try button { padding: 0; border: 0; background: none; color: var(--green); font: 500 15px var(--sans); cursor: pointer }
+  .sx .find-try button:hover { text-decoration: underline; text-underline-offset: 3px }
+  .sx .resume { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin-top: 24px; padding: 6px 14px 6px 6px; border-radius: 980px; background: var(--green-soft); color: var(--i); font-size: 15px; text-decoration: none }
+  .sx .resume[hidden] { display: none }
+  .sx .resume-tag { flex: none; padding: 4px 10px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-weight: 500; font-size: 14px }
+  .sx .resume-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .sx .resume .chev { color: var(--green) }
+
+  /* Labs and the schedule tools, side by side on the first screen */
+  .sx .start { padding-bottom: clamp(80px, 10vw, 128px) }
+  .sx .start-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px }
+  .sx .group { display: flex; flex-direction: column }
+  .sx .group h2 { margin-bottom: 14px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--mu) }
+  .sx .lab-grid, .sx .tool-grid { margin: 0; padding: 0; list-style: none }
+  .sx .lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  .sx .lab { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 22px; border-radius: 18px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
+  .sx .lab:hover { background: var(--soft) }
+  .sx .lab-code { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--a, var(--mu)) 80%, var(--i)) }
+  .sx .lab-name { font-size: 21px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em }
+  .sx .lab-board { font-size: 15px; line-height: 1.4; color: var(--mu) }
+  .sx .lab-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 22px; font-size: 15px }
+  .sx .lab-n { color: var(--mu) }
+  .sx .lab-go { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font-weight: 500; white-space: nowrap }
+  .sx .lab.is-resume { box-shadow: inset 0 0 0 1.5px var(--green) }
+  .sx .tool-grid { flex: 1; display: grid; grid-auto-rows: 1fr; gap: 12px }
+  .sx .tool { display: flex; align-items: center; gap: 16px; height: 100%; padding: 20px; border-radius: 18px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
+  .sx .tool:hover { background: var(--soft) }
+  .sx .tool-ico { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  .sx .tool-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+  .sx .tool-name { font-size: 18px; font-weight: 600; letter-spacing: -.015em }
+  .sx .tool-line { font-size: 15px; line-height: 1.4; color: var(--mu) }
+  .sx .tool > .chev { color: var(--mu) }
+
+  /* What every lab site has: a quiet grid, icon over title over one line */
+  .sx .every { padding-block: clamp(72px, 9vw, 112px); background: var(--band) }
+  .sx .every h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1 }
+  .sx .feat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; margin: 48px 0 0; padding: 0; list-style: none }
+  .sx .feat-grid svg { width: 28px; height: 28px; fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  .sx .feat-grid h3 { margin: 16px 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -.015em; color: var(--i) }
+  .sx .feat-grid p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--mu) }
+
+  /* For instructors: one row, words on the left, the actions on the right */
+  .sx .close { padding-block: clamp(64px, 8vw, 96px) }
+  .sx .close-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px 48px }
+  .sx .close h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.15 }
+  .sx .close p { margin: 8px 0 0; font-size: 17px; color: var(--mu) }
+  .sx .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px }
+  .sx .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 24px; border-radius: 980px; background: var(--green); color: var(--green-ink); font: 500 16px var(--sans); text-decoration: none; white-space: nowrap; transition: background-color .2s var(--ease) }
+  .sx .btn:hover { background: var(--green-hover) }
+  .sx .btn:active { transform: scale(.98) }
+  .sx .more { display: inline-flex; align-items: center; gap: 4px; color: var(--green); font: 500 16px var(--sans); text-decoration: none; white-space: nowrap }
+  .sx .more:hover { text-decoration: underline; text-underline-offset: 4px }
+
+  @media (max-width: 960px) {
+    .sx .start-grid { grid-template-columns: minmax(0, 1fr) }
+    .sx .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  }
+  @media (max-width: 600px) {
+    .sx .lab-grid { grid-template-columns: minmax(0, 1fr) }
+    .sx .find-text { font-size: 16px }
+    .sx .find kbd, .sx .find-long { display: none }
+    .sx .find-short { display: inline }
+    .sx .feat-grid { gap: 32px 20px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sx .btn:active, .sx a:hover .chev { transform: none }
+  }
+</style>
 </Base>

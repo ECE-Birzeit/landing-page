@@ -1,33 +1,35 @@
 /* Shared by every page: reset, colour tokens, type, the header and the footer.
  Each page adds its own styles on top. */
-html, body { margin: 0 }
+html, body { margin: 0; overflow-x: clip }
 * { box-sizing: border-box }
 a { color: inherit }
 [hidden] { display: none !important }
 /* One curve for everything that moves; widgets.css's --spring follows it so nothing overshoots */
 :root { --ease: cubic-bezier(.22, 1, .36, 1); --ease-out: var(--ease); --spring: var(--ease) }
-:root { --g: clamp(20px, 4vw, 48px); --sans: 'Switzer', ui-sans-serif, sans-serif; --display: var(--sans); --mono: var(--sans); --code: 'Fragment Mono', ui-monospace, monospace }
-/* Arabic: Switzer has no Arabic letters, so they come from IBM Plex Sans Arabic while codes, rooms and
-   times stay in Switzer. --dir is 1 left to right and -1 right to left, for transforms that point one way */
+:root { --g: clamp(20px, 4vw, 48px); --sans: 'Geist', ui-sans-serif, system-ui, sans-serif; --display: var(--sans); --mono: var(--sans); --code: 'Fragment Mono', ui-monospace, monospace }
+/* Arabic: Geist has no Arabic letters, so they come from IBM Plex Sans Arabic while codes, rooms and
+   times stay in Geist. --dir is 1 left to right and -1 right to left, for transforms that point one way */
 :root { --dir: 1 }
-[dir=rtl] { --dir: -1; --sans: 'Switzer', 'IBM Plex Sans Arabic', ui-sans-serif, sans-serif }
+[dir=rtl] { --dir: -1; --sans: 'Geist', 'IBM Plex Sans Arabic', ui-sans-serif, sans-serif }
 /* Letter-spacing pulls Arabic's joined letters apart */
 [lang=ar] body, [lang=ar] body * { letter-spacing: 0 !important }
 /* Arabic letters sit taller (dots, marks): give headings room between lines and a little more measure */
 html[lang=ar] :is(h1, h2, h3) { line-height: 1.3; max-width: none }
 /* Arrows that point along the reading direction (next, previous, go) turn round in Arabic */
 [dir=rtl] .ico.rtl-flip, [dir=rtl] .rtl-flip > svg, [dir=rtl] svg.rtl-flip { transform: scaleX(-1) }
-/* Warm paper and ink, the colours of a printed lab manual; green is the one accent */
+/* Neutral paper and near-black ink, Apple-like greys; green is the one accent (buttons, links, focus,
+   what is right or on). --band is the soft grey of tiles and bands, --ok-soft a pale green wash */
 [data-theme=dark] {
-  /* Warm charcoal, not black, and off-white text, not white: easier on the eyes at night */
-  --p: #1a1917; --card: #22211e; --bar: #1f1e1b; --i: #e4e0d6; --mu: #9d988c; --mu2: #c2bdb1;
-  --line: #34322e; --line2: #4a4842; --soft: #2a2926; --ok: #5fcf86;
+  --p: #0d0d0e; --card: #1c1c1e; --bar: #161618; --i: #f5f5f7; --mu: #a1a1a6; --mu2: #d1d1d6;
+  --line: #2c2c2e; --line2: #3a3a3c; --soft: #26262a; --band: #151517;
+  --ok: #3dd68c; --ok-hover: #5ee3a1; --on-ok: #06301c; --ok-soft: #12291e;
   --sh: none;
 }
 [data-theme=light] {
-  --p: #f3f2ec; --card: #fbfaf6; --bar: #eeece5; --i: #1a1b19; --mu: #66675f; --mu2: #45463f;
-  --line: #dddbd2; --line2: #c9c7bd; --soft: #e9e7df; --ok: #137a3a;
-  --sh: 0 1px 2px rgba(26,27,25,.05);
+  --p: #fbfbfd; --card: #ffffff; --bar: #f5f5f7; --i: #1d1d1f; --mu: #6e6e73; --mu2: #424245;
+  --line: #d2d2d7; --line2: #b8b8bd; --soft: #ebebef; --band: #f5f5f7;
+  --ok: #0f7b4a; --ok-hover: #0b6a3f; --on-ok: #ffffff; --ok-soft: #e6f2ec;
+  --sh: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .05);
 }
 /* Each lab keeps its own site's accent */
 [data-theme=light] [data-lab=encs4110] { --a: #dc2626 }
@@ -47,12 +49,12 @@ body { min-height: 100vh; background: var(--p); color: var(--i); font: 400 16px/
 .skip:focus { inset-inline-start: 16px; top: 16px; z-index: 30; padding: 8px 12px; background: var(--i); color: var(--p) }
 section { scroll-margin-top: 72px }
 
-/* Header: sticky, solid, a hairline below */
-header { position: sticky; top: 0; z-index: 20; background: var(--p); border-bottom: 1px solid var(--line); transition: background-color .25s }
-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 64px; padding-block: 8px }
+/* Header: sticky, see-through over the page, a faint hairline below */
+header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--p) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); transition: background-color .25s }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; min-height: 56px; padding-block: 6px }
 .brand { flex: none; display: flex; align-items: baseline; gap: 12px; text-decoration: none; white-space: nowrap }
 .brand b { font: 600 18px var(--sans); letter-spacing: -.01em }
-.brand span { font: 400 13px var(--sans); color: var(--mu) }
+.brand span { display: none }
 nav { display: flex; gap: 4px; margin-inline-start: auto; font: 500 14px var(--sans) }
 nav a { padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--mu2); transition: color .15s var(--ease), background-color .15s var(--ease) }
 nav a:hover { color: var(--i); background: var(--soft) }
@@ -62,33 +64,40 @@ nav a:hover { color: var(--i); background: var(--soft) }
 [data-theme=light] .theme .moon, [data-theme=dark] .theme .sun { display: none }
 /* The language switch: the other language's name, in that language */
 /* Search, language and theme sit together at the end of the bar */
-.tools { flex: none; display: flex; align-items: center; gap: 8px }
+.hdr-tools { flex: none; display: flex; align-items: center; gap: 8px }
 .lang { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--mu2); font: 500 14px var(--sans); text-decoration: none; white-space: nowrap; transition: color .15s var(--ease), border-color .15s var(--ease) }
 .lang:hover { color: var(--i); border-color: var(--line2) }
 .lang svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.25 }
 .lang:lang(ar) { font-family: 'IBM Plex Sans Arabic', var(--sans) }
 .lang .short { display: none }
+/* Tablets: the search and language buttons go to their short forms so the bar stays one row */
+@media (min-width: 641px) and (max-width: 960px) {
+  header .wrap { gap: 12px 16px }
+  header .wrap .jump-btn { padding: 0; width: 40px; justify-content: center }
+  header .jump-btn .jump-label, header .jump-btn .jump-key { display: none }
+  header .lang { width: 40px; padding: 0 }
+  header .lang svg, header .lang .long { display: none } header .lang .short { display: inline }
+  nav a { padding-inline: 10px }
+}
 @media (max-width: 640px) {
   header { position: static }
   header .wrap { gap: 4px 8px }
-  header .tools { order: 2; margin-inline-start: auto }
+  header .hdr-tools { order: 2; margin-inline-start: auto }
   header .lang { width: 40px; padding: 0 }
   .lang svg, .lang .long { display: none } .lang .short { display: inline }
   nav { order: 3; flex-basis: 100%; margin: 0 -8px; justify-content: space-between; font-size: 13px }
-  nav a { padding-inline: 8px }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px }
 }
 /* The brand, search, theme and language buttons share one row down to the smallest phones */
-@media (max-width: 359px) { .brand span { display: none } }
 nav a[aria-current=page] { color: var(--i); box-shadow: inset 0 -2px 0 var(--ok); border-radius: 0; background: transparent }
 
-/* Footer */
-footer { border-top: 1px solid var(--line) }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 32px; padding-block: 32px; font-size: 14px; color: var(--mu2) }
+/* Footer: a quiet grey strip, links without underlines until hovered */
+footer { background: var(--band) }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 32px; padding-block: 40px; font-size: 14px; color: var(--mu2) }
 footer .grp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px }
 footer .dept { color: var(--i); font-weight: 500 }
-/* Footer links look like links: underlined, with a small up-right arrow when they leave the site */
-footer a { display: inline-flex; align-items: baseline; gap: 4px; color: var(--mu2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: color .15s, text-decoration-color .15s }
-footer a:hover { color: var(--i); text-decoration-color: currentColor }
+footer a { display: inline-flex; align-items: baseline; gap: 4px; color: var(--mu2); text-decoration: none; text-underline-offset: 4px; transition: color .15s }
+footer a:hover { color: var(--i); text-decoration: underline }
 footer .ext { flex: none; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
 footer .date { color: var(--mu) }
 
@@ -103,7 +112,7 @@ button, input, select { font: inherit; color: inherit }
 .btn:hover { background: var(--soft) }
 
 /* Panel: a card with a quiet header bar for its title, count and actions */
-.win { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden }
+.win { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden }
 .bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--bar); font: 400 12px var(--mono); color: var(--mu) }
 .bar .t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .bar .r { margin-inline-start: auto; white-space: nowrap }
@@ -134,7 +143,7 @@ button, input, select { font: inherit; color: inherit }
 .gantt > :nth-last-child(-n+2) { border-bottom: 0 }
 .gantt > .status { grid-column: 1 / -1 }
 .blk { position: absolute; top: 8px; bottom: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 11px/1.45 var(--mono); color: var(--mu2) }
-.blk b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; color: var(--c) }
+.blk b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--c) 75%, var(--i)) }
 
 /* Phone: day tabs and a list in place of the week */
 .days { display: none; grid-template-columns: repeat(var(--days, 5), minmax(0, 1fr)); gap: 8px }
@@ -172,9 +181,9 @@ wa-button.seg[aria-pressed=true]::part(button) { background: var(--soft); border
 
 /* Page head (src/components/PageHead.astro): title, intro, and the page's figures as one quiet
    line of text under the intro ("1,171 courses · 714 instructors"), so nothing has to line up in a grid */
-.phead { border-bottom: 1px solid var(--line) }
+.phead { border-bottom: 0 }
 .phead .wrap { padding-block: clamp(40px, 6vw, 72px) clamp(32px, 4vw, 48px) }
-.phead h1 { margin: 0; font: 500 clamp(40px, 5.6vw, 68px)/1.02 var(--sans); letter-spacing: -.035em; text-wrap: balance }
+.phead h1 { margin: 0; font: 600 clamp(40px, 5.6vw, 68px)/1.02 var(--sans); letter-spacing: -.035em; text-wrap: balance }
 .phead .lede { max-width: 60ch; margin: 16px 0 0; font-size: 18px; line-height: 1.55; color: var(--mu2); text-wrap: pretty }
 .phead .lede a { text-underline-offset: 3px }
 .pfacts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 0; min-height: 24px; margin: 16px 0 0; margin-inline-start: -24px; clip-path: inset(0 0 0 24px); font-size: 16px; line-height: 1.5 }

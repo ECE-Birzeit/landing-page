@@ -71,13 +71,10 @@ const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const)
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@1&display=swap">
-{lang === 'ar' && <>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
-</>}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+{lang === 'ar' && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">}
 <script is:inline define:vars={{ lang, twin }}>
   // The language the visitor chose last time wins over the link they followed: go to the same page in it
   try {
@@ -123,7 +120,7 @@ const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const)
     <nav aria-label={t.navLabel}>
       {links.map((l) => <a href={l.href} aria-current={nav === l.id ? 'page' : undefined}>{l.label}</a>)}
     </nav>
-    <div class="tools">
+    <div class="hdr-tools">
     <Jump />
     <a class="lang" href={twin} hreflang={other} lang={other} data-lang={other} aria-label={t.otherLabel} title={t.otherLabel}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c-1.9 1.7-2.8 3.8-2.8 6.25S6.1 12.55 8 14.25M8 1.75c1.9 1.7 2.8 3.8 2.8 6.25S9.9 12.55 8 14.25"/></svg><span class="long">{t.other}</span><span class="short" aria-hidden="true">{t.otherShort}</span></a>
     <button type="button" class="theme" role="switch" aria-checked="false" aria-label={t.theme} title={t.themeTitle}>

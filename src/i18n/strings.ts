@@ -152,15 +152,15 @@ export const home = {
   whyH: ['A manual you can work in', 'ميزات الموقع'],
   featsLabel: ['What the web manuals do', 'ميزات أدلة الويب'],
   feats: [
-    [['Works offline', 'Install a lab once and every page, image and code listing opens without internet'], ['Picks up where you left off', 'Come back to the experiment and the section you were reading'], ['Code you can paste', 'Listings keep their exact formatting: no page numbers, no broken lines'], ['Always current', 'A fix goes live the moment it is merged']],
-    [['بدون إنترنت', 'بعد تثبيت المختبر'], ['يتذكر مكانك', 'آخر تجربة وقسم فتحته'], ['نسخ الكود', 'بدون أرقام صفحات أو أسطر مكسورة'], ['محدّث', 'التصحيحات تظهر فورًا']]
+    [['Works offline, always up to date', 'Install a lab once and it opens without internet; a fix goes live about a minute after it is pushed'], ['Picks up where you left off', 'Come back to the experiment and the section you were reading'], ['Code you can paste', 'Listings keep their exact formatting: no page numbers, no broken lines'], ['Built for lab work', 'Pre-lab quizzes, register cards and the board pinout, one tap away']],
+    [['بدون إنترنت ومحدّث', 'بعد تثبيت المختبر، والتصحيحات تظهر خلال دقيقة'], ['يتذكر مكانك', 'آخر تجربة وقسم فتحته'], ['نسخ الكود', 'بدون أرقام صفحات أو أسطر مكسورة'], ['مصمَّم للمختبر', 'اختبارات قبل المختبر وبطاقات المسجّلات ومخطط الأطراف']]
   ],
   example: ['Example', 'مثال'],
   offline: {
     status: ['No connection', 'لا يوجد إنترنت'],
     installed: ['installed', 'مثبَّت'],
     saved: ['Exp {n} · Saved for offline', 'تجربة {n} · متاحة بدون إنترنت'],
-    note: ["Install a lab from your browser's menu and it keeps working on a bad campus connection.", 'ثبّت المختبر من قائمة المتصفح.']
+    note: ["Install a lab from your browser's menu and it keeps working on a bad campus connection. A fix merged in the morning is on the site about a minute later, so nobody works from an outdated copy.", 'ثبّت المختبر من قائمة المتصفح. والتصحيح يظهر على الموقع بعد دقيقة تقريبًا.']
   },
   resume: {
     cont: ['Continue where you left off', 'أكمل من حيث توقفت'],
@@ -172,13 +172,11 @@ export const home = {
     copied: ['Copied', 'تم النسخ'],
     note: ['No page numbers, no broken quotes, no line-wrap hyphens. The code reads exactly as it should compile.', 'الكود يُنسخ كما هو.']
   },
-  current: {
-    merged: ['Pull request · merged', 'Pull request · تم الدمج'],
-    issue: ['Issue · opened by a student', 'Issue · من أحد الطلبة'],
-    live: ['Live on the site', 'على الموقع الآن'],
-    wip: ['Being fixed', 'قيد الإصلاح'],
-    fix3: ['Setup guide: driver step missing on Windows', 'دليل الإعداد: خطوة الدرايفر ناقصة على Windows'],
-    note: ['A fix merged in the morning is on the site before the afternoon lab, so nobody works from an outdated copy.', 'التصحيح يظهر على الموقع فور اعتماده.']
+  lab: {
+    quiz: ['Before the lab', 'قبل المختبر'],
+    pin: ['Board pinout', 'مخطط أطراف اللوحة'],
+    pinNote: ['TM4C123 LaunchPad, on every experiment page', 'TM4C123 LaunchPad، في كل صفحة تجربة'],
+    note: ['A short quiz before each experiment, a card for every register name with its bit fields from the datasheet, and the board pinout one tap away.', 'اختبار قصير قبل كل تجربة، وبطاقة لكل مسجّل بحقوله من الداتاشيت، ومخطط الأطراف بنقرة.']
   },
   schedH: ['Every course, instructor and room, week by week', 'الجداول'],
   schedP: ['The teaching week of anyone or anywhere at the university, read from Ritaj every day. See what runs in a lab before you book it, or find where a section meets.', 'جدول أي مدرّس أو مساق أو قاعة، من ريتاج.'],
