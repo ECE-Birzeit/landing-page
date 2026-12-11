@@ -30,6 +30,25 @@ const s = pick(calendar, lang);
     .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% } .kinds wa-button:first-child { grid-column: 1 / -1 }
   }
 
+  /* The semester at a glance: one cell per week from the first day of teaching to the end of finals, each
+     made of its seven days, coloured where a day off, make-up day, deadline or exam falls */
+  #sem[hidden] { display: none }
+  .sem { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh) }
+  .sem-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px }
+  .sem-top b { font: 500 26px/1.1 var(--sans); letter-spacing: -.03em }
+  .sem-top span { font-size: 14px; color: var(--mu2) }
+  .sem-track, .sem-axis { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px }
+  .wk { display: flex; gap: 1px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer }
+  .wk i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--i) 9%, transparent) }
+  .wk i.on { background: var(--kc) }
+  .wk i.gone { opacity: .4 }
+  .wk i.t { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ok); position: relative; z-index: 1 }
+  .wk:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; border-radius: 3px }
+  .sem-axis span { overflow: hidden; font: 400 11px var(--mono); color: var(--mu); text-align: center; white-space: nowrap }
+  .sem-axis span.cur { font-weight: 600; color: var(--ok) }
+  .sem-axis span.fin { color: var(--k-exams) }
+  @media (max-width: 560px) { .sem { padding: 18px } .wk { height: 26px } .sem-axis span.odd { visibility: hidden } }
+
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start }
   .side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 88px }
   @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr) } .side { position: static; order: -1 } }
@@ -62,7 +81,14 @@ const s = pick(calendar, lang);
   /* [size] lifts this above wa.css's size rule, which ties with it and comes later in the built CSS */
   .bar wa-button[size] { --wa-form-control-height: 28px }
   .bar wa-button::part(button) { padding-inline: 12px; font-size: 12px }
-  .month { display: flex; align-items: baseline; gap: 12px; padding: 16px 16px 8px; font: 500 16px var(--sans); color: var(--i) }
+  /* The list clips rather than hides its overflow, so the month headings can stay in view as it scrolls */
+  #list { overflow: clip }
+  .month { position: sticky; top: 56px; z-index: 2; display: flex; align-items: baseline; gap: 12px; padding: 16px 16px 8px; background: var(--card); font: 500 16px var(--sans); color: var(--i) }
+  /* The dates already gone, folded into one line at the top */
+  .fold { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); margin: 8px 8px 0; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; font: 500 12px var(--mono); color: var(--mu2); text-align: start; cursor: pointer }
+  .fold svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .2s }
+  .fold[aria-expanded=true] svg { transform: rotate(180deg) }
+  .fold:hover { color: var(--i) }
   .month small { font: 400 12px var(--mono); color: var(--mu) }
   .ev { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: start; gap: 4px 16px; margin: 0 8px; padding: 12px 8px; border-top: 1px solid var(--line) }
   .month + .ev { border-top: 0 }
@@ -73,7 +99,6 @@ const s = pick(calendar, lang);
   .what b { display: flex; align-items: baseline; gap: 8px; font: 500 15px/1.4 var(--sans) }
   .what b .k { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--kc); transform: translateY(-1px) }
   .what .meta { font: 400 12px var(--mono); color: var(--mu) }
-  .what .ar { font: 400 13px/1.6 var(--sans); color: var(--mu) }
   .ev .away { padding-top: 6px; font: 500 12px var(--mono); color: var(--mu2); white-space: nowrap }
   .ev.past { opacity: .5 }
   .ev.now .day { border-color: var(--ok) }
@@ -84,6 +109,8 @@ const s = pick(calendar, lang);
   #rows { padding-bottom: 8px }
   @media (max-width: 560px) {
     .ev { grid-template-columns: 52px minmax(0, 1fr); margin: 0 4px }
+    /* The date tile spans both lines, so "in 25 days" sits right under the text whatever the title's length */
+    .ev .day { grid-row: 1 / span 2 }
     .ev .away { grid-column: 2; padding-top: 0 }
   }
 
@@ -113,9 +140,15 @@ const s = pick(calendar, lang);
       </div>
     </div>
 
+    <section class="sem" id="sem" hidden aria-labelledby="sem-wk">
+      <div class="sem-top"><b id="sem-wk"></b><span id="sem-note"></span></div>
+      <div class="sem-track" id="sem-track"></div>
+      <div class="sem-axis" id="sem-axis" aria-hidden="true"></div>
+    </section>
+
     <div class="cols">
       <div class="win" id="list">
-        <div class="bar"><span class="t" id="file">{s.file}</span><span class="r"><wa-button appearance="outlined" size="s" class="seg" id="past" aria-pressed="false">{s.past}</wa-button></span></div>
+        <div class="bar"><span class="t" id="file">{s.file}</span></div>
         <div id="rows"><div class="status">{s.loading}</div></div>
       </div>
 
@@ -170,9 +203,8 @@ const s = pick(calendar, lang);
     }
     function semShort(term) { return term ? SEM[term.slice(-1)] : ''; }
     function kc(e) { return 'var(--k-' + (KIND[e.kind] === undefined ? 'other' : e.kind) + ')'; }
-    // Arabic pages show Ritaj's own Arabic for each date, with the English under it
+    // Arabic pages show Ritaj's own Arabic for each date, English pages the English
     function title(e) { return AR ? e.ar || e.title : e.title || e.ar; }
-    function second(e) { return AR ? (e.ar && e.title ? e.title : '') : (e.title ? e.ar : ''); }
 
     // ?show=holiday&term=1262 makes a view shareable
     function readUrl() {
@@ -215,6 +247,70 @@ const s = pick(calendar, lang);
       var end = ev.filter(function (x) { return x.term === term && x.title === 'Final exams end'; })[0];
       return start && end && e.date >= start.date && e.date <= end.date;
     }
+    // A semester's teaching weeks: week 1 starts on the first day of teaching, as on the home page and
+    // Insights; the weeks after the last day of teaching are finals
+    var spans = {};
+    function span(term) {
+      if (spans[term] !== undefined) return spans[term];
+      var ev = cal.years[state.year].events, find = function (t) { return ev.filter(function (x) { return x.term === term && x.title === t; })[0]; };
+      var a = find('Teaching starts'), b = find('Last day of teaching'), xa = find('Final exams start'), xb = find('Final exams end');
+      return (spans[term] = a && b && xb ? { start: a.date, last: b.date, xa: (xa || b).date, xb: xb.date, of: weekOf(b.date, a.date) } : null);
+    }
+    function weekOf(iso, start) { return Math.floor((day(iso) - day(start)) / 864e5 / 7) + 1; }
+    function termOf(e) {
+      if (e.term) return e.term;
+      var y0 = String(+state.year.slice(0, 4) - 1900);
+      return ['1', '2', '3'].map(function (n) { return y0 + n; }).filter(function (t) { return span(t) && inTerm(e, t); })[0] || '';
+    }
+    // "Week 11" for a date in teaching weeks, "Finals" for one in the exam weeks
+    function weekLabel(e) {
+      var sp = span(termOf(e));
+      if (!sp || e.date < sp.start || e.date > sp.xb) return '';
+      var w = weekOf(e.date, sp.start);
+      return w > sp.of ? T.finals : L('weekN', { n: w });
+    }
+    function addDays(iso, n) { var d = day(iso); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+    function strip() {
+      var sp = state.term && span(state.term);
+      $('sem').hidden = !sp;
+      if (!sp) return;
+      var t = today(), n = weekOf(sp.xb, sp.start), ev = cal.years[state.year].events, short = { day: 'numeric', month: 'short' };
+      // What colours each day: a day off first, then a make-up day, the exam period, a deadline
+      var mark = {}, rank = { holiday: 4, swap: 3, remote: 3, exams: 2, deadline: 1 }, what = {};
+      var put = function (iso, kind, e) {
+        if (!mark[iso] || rank[kind] > rank[mark[iso]]) mark[iso] = kind;
+        if (e) (what[iso] = what[iso] || []).push(title(e));
+      };
+      for (var d = sp.xa; d <= sp.xb; d = addDays(d, 1)) put(d, 'exams');
+      ev.forEach(function (e) {
+        if (!rank[e.kind] || e.kind === 'exams' || (e.term ? e.term !== state.term : !inTerm(e, state.term))) return;
+        for (var x = e.date; x <= (e.end || e.date); x = addDays(x, 1)) if (x >= sp.start && x <= sp.xb) put(x, e.kind, x === e.date ? e : null);
+      });
+      var cells = '', axis = '';
+      for (var w = 1; w <= n; w++) {
+        var first = addDays(sp.start, (w - 1) * 7), days = '', tip = [];
+        for (var k = 0; k < 7; k++) {
+          var iso = addDays(first, k), m = mark[iso];
+          days += '<i class="' + [m ? 'on' : '', iso < t ? 'gone' : '', iso === t ? 't' : ''].join(' ').trim() + '"' + (m ? ' style="--kc:var(--k-' + m + ')"' : '') + '></i>';
+          (what[iso] || []).forEach(function (x) { tip.push(fmt(iso, short) + ': ' + x); });
+        }
+        var label = (w > sp.of ? T.finals : L('weekN', { n: w })) + ' · ' + fmt(first, short) + ' – ' + fmt(addDays(first, 6), short);
+        cells += '<button type="button" class="wk" data-w="' + w + '" title="' + esc([label].concat(tip).join('\n')) + '" aria-label="' + esc([label].concat(tip).join('. ')) + '">' + days + '</button>';
+        if (w <= sp.of) axis += '<span class="' + (w === weekOf(t, sp.start) && t >= sp.start ? 'cur' : w % 2 === 0 && w !== sp.of ? 'odd' : '') + '">' + w + '</span>';
+      }
+      if (n > sp.of) axis += '<span class="fin" style="grid-column: span ' + (n - sp.of) + '">' + esc(T.finals) + '</span>';
+      $('sem').style.setProperty('--n', n);
+      $('sem-track').innerHTML = cells;
+      $('sem-axis').innerHTML = axis;
+      // Where we are: the week, then what is left of teaching, or when teaching starts, or that it is over
+      var now = weekOf(t, sp.start), fin = L('finalsOn', { a: fmt(sp.xa, short), b: fmt(sp.xb, short) });
+      if (t < sp.start) { $('sem-wk').textContent = L('startsOn', { date: fmt(sp.start, short) }); $('sem-note').textContent = L('teachingWeeks', { n: sp.of }) + ' · ' + fin; }
+      else if (t <= sp.last) { $('sem-wk').textContent = L('weekOf', { n: now, of: sp.of }); $('sem-note').textContent = (sp.of - now ? L('weeksLeft', { n: sp.of - now }) : T.lastWeek) + ' · ' + fin; }
+      else if (t <= sp.xb) { $('sem-wk').textContent = T.finals; $('sem-note').textContent = fin; }
+      else { $('sem-wk').textContent = T.over; $('sem-note').textContent = L('teachingWeeks', { n: sp.of }) + ' · ' + fin; }
+    }
+
     function shown(events) {
       return events.filter(function (e) {
         if (!state.staff && e.kind === 'staff') return false;
@@ -228,16 +324,18 @@ const s = pick(calendar, lang);
       if (!cal) return;
       writeUrl();
       document.querySelectorAll('.kinds .seg').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.show === state.show ? 'true' : 'false'); });
-      $('past').setAttribute('aria-pressed', state.past ? 'true' : 'false');
       $('staff').setAttribute('aria-pressed', state.staff ? 'true' : 'false');
       var t = today(), list = shown(cal.years[state.year].events);
+      var gone = list.filter(function (e) { return (e.end || e.date) < t; }).length;
       var visible = list.filter(function (e) { return state.past || (e.end || e.date) >= t; });
+      strip();
       $('file').textContent = state.year + (state.term ? ' · ' + semShort(state.term) : '') + ' · ' + L('date', { n: visible.length });
 
+      var fold = gone ? '<button type="button" class="fold" id="fold" aria-expanded="' + state.past + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>' + esc(state.past ? T.hideEarlier : L('earlier', { n: gone })) + '</button>' : '';
       if (!visible.length) {
-        $('rows').innerHTML = '<div class="status">' + (list.length ? T.nothingMore : T.noneKind) + '</div>';
+        $('rows').innerHTML = fold + '<div class="status">' + (list.length ? T.nothingMore : T.noneKind) + '</div>';
       } else {
-        var html = '', month = null, marked = false;
+        var html = fold, month = null, marked = false;
         visible.forEach(function (e) {
           var m = e.date.slice(0, 7);
           if (state.past && !marked && (e.end || e.date) >= t) { html += '<div class="today">' + L('todayRow', { date: fmt(t, { weekday: 'short', day: 'numeric', month: 'short' }) }) + '</div>'; marked = true; month = null; }
@@ -247,11 +345,11 @@ const s = pick(calendar, lang);
             html += '<div class="month">' + fmt(e.date, { month: 'long', year: 'numeric' }) + '<small>' + L('date', { n: n }) + '</small></div>';
           }
           var past = (e.end || e.date) < t, now = !past && e.date <= t;
-          var meta = [KIND[e.kind], e.end ? when(e) : fmt(e.date, { weekday: 'long' }), e.term && !state.term ? semShort(e.term) : '', e.expected ? T.expected : ''].filter(Boolean).join(' · ');
-          html += '<div class="ev' + (past ? ' past' : now ? ' now' : '') + '" style="--kc:' + kc(e) + '">' +
+          var wl = weekLabel(e), wn = (wl.match(/\d+/) || [''])[0];
+          var meta = [KIND[e.kind], e.end ? when(e) : fmt(e.date, { weekday: 'long' }), wl, e.term && !state.term ? semShort(e.term) : '', e.expected ? T.expected : ''].filter(Boolean).join(' · ');
+          html += '<div class="ev' + (past ? ' past' : now ? ' now' : '') + '" style="--kc:' + kc(e) + '"' + (wl ? ' data-w="' + (wn || 'f') + '"' : '') + '>' +
             '<div class="day" aria-hidden="true"><b>' + fmt(e.date, { day: 'numeric' }) + '</b><small>' + fmt(e.date, { month: 'short' }) + '</small></div>' +
-            '<div class="what"><b><span class="k" aria-hidden="true"></span>' + esc(title(e)) + '</b><span class="meta">' + esc(meta) + '</span>' +
-            (second(e) ? '<span class="ar"' + (AR ? ' lang="en"' : ' lang="ar" dir="rtl"') + '>' + esc(second(e)) + '</span>' : '') + '</div>' +
+            '<div class="what"><b><span class="k" aria-hidden="true"></span>' + esc(title(e)) + '</b><span class="meta">' + esc(meta) + '</span></div>' +
             '<span class="away">' + (past ? '' : esc(away(e))) + '</span></div>';
         });
         $('rows').innerHTML = html;
@@ -301,10 +399,19 @@ const s = pick(calendar, lang);
     });
 
     document.querySelector('.kinds').addEventListener('click', function (e) { var b = e.target.closest('.seg'); if (b) { state.show = b.dataset.show; render(); } });
-    $('past').addEventListener('click', function () { state.past = !state.past; render(); });
+    $('rows').addEventListener('click', function (e) { if (e.target.closest('#fold')) { state.past = !state.past; render(); } });
+    // A week in the strip jumps to its first date in the list, showing earlier dates if it has gone
+    $('sem-track').addEventListener('click', function (e) {
+      var b = e.target.closest('.wk');
+      if (!b) return;
+      var sp = span(state.term), w = +b.dataset.w, key = w > sp.of ? 'f' : String(w);
+      var row = document.querySelector('.ev[data-w="' + key + '"]');
+      if (!row && !state.past) { state.past = true; render(); row = document.querySelector('.ev[data-w="' + key + '"]'); }
+      if (row) { row.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }
+    });
     $('staff').addEventListener('click', function () { state.staff = !state.staff; render(); });
     // <wa-option> values can't hold a slash, so years go by their index
-    $('year').addEventListener('change', function () { var y = years[+String(this.value).slice(1)]; if (y && y !== state.year) { state.year = y; state.term = ''; fillTerms(); facts(); render(); } });
+    $('year').addEventListener('change', function () { var y = years[+String(this.value).slice(1)]; if (y && y !== state.year) { state.year = y; state.term = ''; spans = {}; fillTerms(); facts(); render(); } });
     $('term').addEventListener('change', function () { state.term = this.value === 'all' ? '' : this.value; render(); });
 
     function fillTerms() {

@@ -79,7 +79,18 @@ const s = pick(timetable, lang);
   /* Results: one timetable at a time */
   .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px}
   .pager .count { margin-inline-end: auto; font: 400 13px var(--mono); color: var(--mu2) }
+  /* The actions sit as one group: beside the pager when there is room, else on their own row in equal columns */
+  .pager .acts { display: flex; gap: 12px }
+  @media (max-width: 1320px) {
+    .pager .acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100% }
+    .pager .acts wa-button { width: 100% }
+    .pager .acts wa-button::part(label) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  }
+  /* Two by two where four would cut the labels short: the narrow side-by-side layout, and phones */
+  @media (min-width: 961px) and (max-width: 1100px), (max-width: 560px) { .pager .acts { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
   .pager .count b { color: var(--i); font-weight: 600 }
+  /* The timetable's numbers, with pinning it to the home page at the end of the line */
+  .sum-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
   .sum { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 400 12px var(--mono); color: var(--mu) }
   .sum b { color: var(--i); font-weight: 400 }
 
@@ -104,7 +115,7 @@ const s = pick(timetable, lang);
   /* Motion: the shared entrance and block fade are in base.css */
   /* Print: the week and the sections to register, on one landscape page */
   @media print {
-    .phead, .side, .pager, .days, .agenda, #updated { display: none !important }
+    .phead, .side, .pager, #pin, .days, .agenda, #updated { display: none !important }
     main > .wrap { padding: 0 !important }
     .cols { display: block !important }
     .out { gap: 8px !important }
@@ -166,12 +177,17 @@ const s = pick(timetable, lang);
           <span class="count" id="count" aria-live="polite"></span>
           <wa-button appearance="outlined" size="s" id="prev" aria-label={s.prevLabel}><svg slot="start" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>{s.prev}</wa-button>
           <wa-button appearance="outlined" size="s" id="next" aria-label={s.nextLabel}>{s.next}<svg slot="end" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></wa-button>
+          <div class="acts">
           <wa-button appearance="outlined" size="s" id="ics">{s.ics}</wa-button>
           <wa-button appearance="outlined" size="s" id="share">{pick(common, lang).copyLink}</wa-button>
           <wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button>
           <wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button>
+          </div>
         </div>
-        <div class="sum" id="sum"></div>
+        <div class="sum-row">
+          <div class="sum" id="sum"></div>
+          <wa-button appearance="outlined" size="s" id="pin" title={s.pinTitle} aria-pressed="false"><svg slot="start" class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 4H7l3-4z"/></svg><span id="pin-text">{s.pin}</span></wa-button>
+        </div>
 
         <div class="win week">
           <div class="bar"><span class="t" id="file">{s.timetable}</span><span class="r" id="span"></span></div>
@@ -266,7 +282,8 @@ const s = pick(timetable, lang);
     // What you picked survives a reload (localStorage), kept apart for each semester; a shared link
     // (?term=…&c=…&t=…) wins over it
     function save() {
-      if (term) perTerm[term] = { picked: state.picked, off: state.off };
+      // t: the timetable on screen, so the home page can show today's classes from it
+      if (term) perTerm[term] = { picked: state.picked, off: state.off, t: result.list[at] ? sig(result.list[at]) : '' };
       try { localStorage.setItem(STORE, JSON.stringify({ term: term, picked: state.picked, off: state.off, after: state.after, before: state.before, free: state.free, sort: state.sort, terms: perTerm })); } catch (e) {}
     }
     function restore() {
@@ -309,6 +326,7 @@ const s = pick(timetable, lang);
       if (term && (term !== home || state.picked.length)) u.set('term', term);
       if (state.picked.length) u.set('c', state.picked.join(','));
       if (result.list[at]) u.set('t', sig(result.list[at]));
+      save();
       var q = u.toString().replace(/%2C/g, ',');
       history.replaceState(null, '', q ? '?' + q : location.pathname);
     }
@@ -386,7 +404,8 @@ const s = pick(timetable, lang);
         $('updated').textContent = L('checkedNote', { date: longDay(c) });
         $('q').disabled = false;
         fill();
-        build(want);
+        // No timetable in the link: open the one chosen here last time
+        build(want || (!(first && asked) && perTerm[t] && typeof perTerm[t].t === 'string' ? perTerm[t].t : ''));
       }).catch(function () { if (my === seq) failed(); });
     }
     $('term').addEventListener('change', function () {
@@ -541,6 +560,7 @@ const s = pick(timetable, lang);
       $('prev').disabled = $('next').disabled = n < 2;
       $('ics').disabled = !opt || !cal || !opt.secs.some(function (x) { return x.sec.meet.length; });
       $('share').disabled = !opt;
+      pinState(opt);
       $('png').disabled = $('print').disabled = !opt || !opt.secs.some(function (x) { return x.sec.meet.length; });
       $('tblwin').hidden = !opt;
       if (!opt) {
@@ -750,6 +770,27 @@ const s = pick(timetable, lang);
       });
     });
     $('print').addEventListener('click', function () { window.print(); });
+
+    // Pin to home: the home page shows the classes of the pinned timetable (localStorage ece-pinned,
+    // one timetable at a time). Pressing it again on the same timetable unpins it.
+    var PIN = 'ece-pinned';
+    function pinned() { try { var p = JSON.parse(localStorage.getItem(PIN) || 'null'); return p && typeof p.t === 'string' ? p : null; } catch (e) { return null; } }
+    function pinState(opt) {
+      var p = pinned(), on = !!(opt && p && p.term === term && p.t === sig(opt));
+      $('pin').disabled = !opt;
+      $('pin').setAttribute('aria-pressed', String(on));
+      $('pin').setAttribute('appearance', on ? 'accent' : 'outlined');
+      $('pin').setAttribute('variant', on ? 'brand' : 'neutral');
+      $('pin-text').textContent = on ? T.pinned : T.pin;
+    }
+    $('pin').addEventListener('click', function () {
+      var opt = result.list[at]; if (!opt) return;
+      try {
+        if (this.getAttribute('aria-pressed') === 'true') localStorage.removeItem(PIN);
+        else localStorage.setItem(PIN, JSON.stringify({ term: term, c: state.picked.slice(), t: sig(opt) }));
+      } catch (e) {}
+      pinState(opt);
+    });
     WeekImage.printing(function () { draw('theme'); });
 
     // Calendar file: each meeting repeats weekly from the first teaching day to the last

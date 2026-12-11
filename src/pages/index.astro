@@ -14,9 +14,9 @@ const sep = lang === 'ar' ? '، ' : ', ';
 
 const labs = [
   { id: 'encs4110', code: 'ENCS4110', name: 'Computer Design', board: 'TM4C123 LaunchPad', n: 10, url: 'https://encs4110.birzeit.me/' },
-  { id: 'encs4101', code: 'ENCS4101', name: 'Embedded Systems', board: 'STM32, CubeIDE and HAL', n: 8, url: 'https://encs4101.birzeit.me/' },
+  { id: 'encs4101', code: 'ENCS4101', name: 'Embedded Systems', board: 'STM32, CubeIDE and HAL', n: 9, url: 'https://encs4101.birzeit.me/' },
   { id: 'encs5150', code: 'ENCS5150', name: 'Advanced Computer Systems', board: 'Android and Spring Boot', n: 10, url: 'https://encs5150.birzeit.me/' },
-  { id: 'encs5101', code: 'ENCS5101', name: 'Microprocessors', board: 'Cortex-M4, Arduino Mega, Raspberry Pi', n: 8, url: 'https://encs5101.birzeit.me/' }
+  { id: 'encs5101', code: 'ENCS5101', name: 'Microprocessors', board: 'Cortex-M4, Arduino Mega, Raspberry Pi', n: 10, url: 'https://encs5101.birzeit.me/' }
 ];
 
 // What every lab site has, in one quiet grid; icons in the same 24px grid and stroke, words in strings.ts
@@ -127,6 +127,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
 }
 </script>
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <link rel="stylesheet" href="/assets/widgets.css">
 </Fragment>
 <Fragment slot="footer">
   <a href="https://github.com/ECE-Birzeit/landing-page/issues/new/choose">{s.report}</a>
@@ -149,6 +150,10 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   </section>
 
   <section class="start" id="start" aria-label={s.startLabel}>
+    <div class="wrap today" id="today" hidden>
+      <div class="today-head"><h2 id="today-h"></h2><a class="more" id="today-edit" href={u('/timetable/')}>{s.yourTimetable}<Fragment set:html={chevron} /></a></div>
+      <ul class="today-list" id="today-list" aria-label={s.todayLabel}></ul>
+    </div>
     <div class="wrap start-grid">
       <div class="group">
         <h2>{s.labsH}</h2>
@@ -195,6 +200,32 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     </div>
   </section>
 
+  <section class="usage" id="usage" aria-labelledby="usage-h" hidden>
+    <div class="wrap">
+      <h2 id="usage-h">{s.semesterH}</h2>
+      <ul class="ucards">
+        <li class="ucard" id="c-count" hidden>
+          <h3>{s.countdownH}</h3>
+          <p class="big"><b id="c-n"></b><span><span id="c-until"></span><strong id="c-what"></strong></span></p>
+          <div class="c-before" id="c-before" hidden><h4>{s.beforeThen}</h4><ul id="c-list"></ul></div>
+          <a class="more" href={u('/calendar/')}>{s.calendarLink}<Fragment set:html={chevron} /></a>
+        </li>
+        <li class="ucard" id="c-lib" hidden>
+          <h3>{s.libraryH}</h3>
+          <ul class="lib" id="c-libs"></ul>
+          <a class="more" href={u('/labs/')}>{s.allLabs}<Fragment set:html={chevron} /></a>
+        </li>
+        <li class="ucard" id="c-ins" hidden>
+          <h3>{s.insightsH}</h3>
+          <p class="big"><b id="i-students"></b><span id="i-sub">{s.studentsTerm}</span></p>
+          <p class="i-pages" id="i-pages"></p>
+          <div class="spark" id="i-spark" aria-hidden="true"></div>
+          <a class="more" href={u('/stats/')}>{s.allInsights}<Fragment set:html={chevron} /></a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <section class="close" aria-labelledby="close-h">
     <div class="wrap close-row">
       <div>
@@ -209,6 +240,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   </section>
 </main>
 
+<script is:inline src="/assets/widgets.js"></script>
 <script is:inline>
   (function () {
     // The big search box and its examples open the header's search (Jump), with the example typed in
@@ -243,7 +275,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
 
     // The calendar tile names the next date students look for (not staff-only days), read from the same
     // file the calendar page uses; it keeps its plain line if the file can't be read
-    fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    var calReady = fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
       var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hebron' }), next = null;
       Object.keys(d.years || {}).forEach(function (y) {
         (d.years[y].events || []).forEach(function (e) {
@@ -251,10 +283,160 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
           if ((e.end || e.date) >= today && (!next || e.date < next.date)) next = e;
         });
       });
-      if (!next) return;
+      if (!next) return d;
       var when = next.date <= today ? L('now') : new Date(next.date + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: I18N.lang === 'ar' ? 'long' : 'short' });
       document.getElementById('next-date').textContent = L('nextDate', { when: when, title: ((I18N.lang === 'ar' && next.ar) || next.title).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, '') });
-    }).catch(function () {});
+      return d;
+    }).catch(function () { return null; });
+    calReady.then(today);
+    calReady.then(countdown);
+
+    // Your classes: only when you pinned a timetable in the builder (localStorage ece-pinned) for the
+    // semester under way. During teaching weeks the strip shows what is left of today, or the next day
+    // with classes, skipping holidays on the calendar. Nothing pinned, no strip.
+    function today(calendar) {
+      var pin; try { pin = JSON.parse(localStorage.getItem('ece-pinned') || 'null'); } catch (e) {}
+      if (!pin || typeof pin.t !== 'string' || !pin.t || typeof pin.term !== 'string') return;
+      var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
+      var TYPE_ID = { Lecture: 'L', Lab: 'B', Discussion: 'D' }, DAYS = 'UMTWRFS';
+      var LAB = { ENCS4110: 1, ENCS4101: 1, ENCS5150: 1, ENCS5101: 1 };
+      var clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hebron', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+      var part = function (t) { return clock.filter(function (x) { return x.type === t; })[0].value; };
+      var iso = part('year') + '-' + part('month') + '-' + part('day'), nowMin = +part('hour') * 60 + +part('minute');
+      var mins = function (t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; };
+      var addDays = function (d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+      var holidays = [];
+      if (calendar) Object.keys(calendar.years || {}).forEach(function (y) {
+        (calendar.years[y].events || []).forEach(function (e) { if (e.kind === 'holiday') holidays.push(e); });
+      });
+      var off = function (d) { return holidays.some(function (e) { return d >= e.date && d <= (e.end || e.date); }); };
+
+      fetch(DATA + 'index.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (idx) {
+        var cur = idx.current;
+        if (!cur || cur.term !== pin.term) return;
+        var mine = pin;
+        // The timetable link opens this exact timetable
+        var q = new URLSearchParams({ term: pin.term, c: (Array.isArray(pin.c) ? pin.c : []).join(','), t: pin.t });
+        document.getElementById('today-edit').href = (I18N.lang === 'ar' ? '/ar' : '') + '/timetable/?' + q.toString().replace(/%2C/g, ',');
+        var cal = (idx.terms[cur.term] && idx.terms[cur.term].calendar) || cur;
+        if (!cal.teaching_starts || !cal.teaching_ends || iso > cal.teaching_ends) return;
+        return fetch(DATA + cur.term + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+          var by = {};
+          d.courses.forEach(function (c) { by[c.code] = c; });
+          // "ENCS4110.B2,ENCS3310.L1": a course code and a section (type letter and number)
+          var secs = mine.t.split(',').map(function (k) {
+            var p = k.split('.'), c = by[p[0]];
+            var s = c && c.sections.filter(function (x) { return (TYPE_ID[x.type] || x.type[0]) + x.number === p[1]; })[0];
+            return s ? { code: c.code, sec: s } : null;
+          }).filter(Boolean);
+          if (!secs.length) return;
+          // The first day from today, within the teaching weeks, with a class still to come
+          for (var n = 0; n < 8; n++) {
+            var day = addDays(iso, n);
+            if (day < cal.teaching_starts) continue;
+            if (day > cal.teaching_ends) return;
+            if (off(day)) continue;
+            var code = DAYS[new Date(day + 'T12:00:00Z').getUTCDay()], list = [];
+            secs.forEach(function (x) {
+              x.sec.meetings.forEach(function (m) {
+                if (m.day !== code || !m.start || !m.end) return;
+                if (n === 0 && mins(m.end) <= nowMin) return;
+                list.push({ code: x.code, type: x.sec.type, number: x.sec.number, inst: x.sec.instructor, start: m.start, end: m.end, room: m.room, now: n === 0 && mins(m.start) <= nowMin });
+              });
+            });
+            if (list.length) return show(n, day, list);
+          }
+        });
+      }).catch(function () {});
+
+      function show(n, day, list) {
+        list.sort(function (a, b) { return mins(a.start) - mins(b.start); });
+        var h = n === 0 ? L('today') : n === 1 ? L('tomorrow') : new Date(day + 'T12:00:00').toLocaleDateString(I18N.locale, { weekday: 'long' });
+        document.getElementById('today-h').textContent = h;
+        var ul = document.getElementById('today-list');
+        var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+        list.forEach(function (x) {
+          var li = el('li', 'sess' + (x.now ? ' now' : ''));
+          if (LAB[x.code]) li.dataset.lab = x.code.toLowerCase();
+          var top = el('span', 'sess-time', x.start + '–' + x.end);
+          if (x.now) top.appendChild(el('span', 'sess-now', L('nowTag')));
+          li.appendChild(top);
+          var name = el('span', 'sess-name');
+          name.appendChild(el('b', null, x.code));
+          name.appendChild(document.createTextNode(' ' + ((I18N.s.types && I18N.s.types[x.type]) || x.type) + ' ' + x.number));
+          name.lang = 'en';
+          li.appendChild(name);
+          var inst = (x.inst || '').split(' '), who = inst.length > 2 ? inst[0] + ' ' + inst[inst.length - 1] : x.inst;
+          li.appendChild(el('span', 'sess-where', [x.room || 'TBA', who].filter(Boolean).join(' · ')));
+          ul.appendChild(li);
+        });
+        document.getElementById('today').hidden = false;
+      }
+    }
+
+    // This semester: three cards that each show once their data loads (the section with the first)
+    function card(id) { document.getElementById(id).hidden = false; document.getElementById('usage').hidden = false; }
+    var $id = function (id) { return document.getElementById(id); };
+    var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    var pluralWord = function (key, n) { var f = I18N.s[key]; return f[I18N.pr.select(n)] || f.other; };
+
+    // Countdown to the next exams on the academic calendar (start, or their end while they run); with no
+    // exams in the next four months, to the next start or end of teaching. Under it, up to three
+    // holidays and deadlines that come first.
+    function countdown(cal) {
+      if (!cal) return;
+      var iso = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hebron' });
+      var days = function (d) { return Math.round((new Date(d + 'T12:00:00Z') - new Date(iso + 'T12:00:00Z')) / 864e5); };
+      var ev = [];
+      Object.keys(cal.years || {}).forEach(function (y) { (cal.years[y].events || []).forEach(function (e) { if (e.kind !== 'staff' && e.kind !== 'ceremony') ev.push(e); }); });
+      ev.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      var next = function (kind) { return ev.filter(function (e) { return e.kind === kind && e.date > iso && days(e.date) <= 120; })[0]; };
+      var target = next('exams') || next('term');
+      if (!target) return;
+      var title = function (e) { return ((I18N.lang === 'ar' && e.ar) || e.title).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, ''); };
+      var n = days(target.date);
+      $id('c-n').textContent = n.toLocaleString(I18N.locale);
+      $id('c-until').textContent = pluralWord('daysUntil', n);
+      $id('c-what').textContent = title(target);
+      var first = ev.filter(function (e) { return e.date > iso && e.date < target.date && (e.kind === 'holiday' || e.kind === 'deadline' || e.kind === 'term'); }).slice(0, 3);
+      first.forEach(function (e) {
+        var li = el('li');
+        li.append(el('span', 'c-date', new Date(e.date + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short' })), el('span', 'c-title', title(e)), el('span', 'c-in', L('inDays', { n: days(e.date) })));
+        $id('c-list').appendChild(li);
+      });
+      $id('c-before').hidden = !first.length;
+      card('c-count');
+    }
+
+    // The library and Insights cards read the daily stats file (assets/widgets.js loads /stats.json, or
+    // the live one in a local preview)
+    var W = window.ECEWidgets;
+    if (W) W.load().then(function (st) {
+      if (!st) return;
+      // Each lab card's experiment count, from the lab's own repo as of the last deploy
+      document.querySelectorAll('.lab[data-lab]').forEach(function (a) {
+        var x = (st.labs || {})[a.dataset.lab];
+        if (x && x.experiments) a.querySelector('.lab-n').textContent = W.fmt(x.experiments) + ' ' + pluralWord('experimentsN', x.experiments);
+      });
+      if (st.manuals && st.experiments) {
+        [[st.manuals, 'manuals'], [st.experiments, 'experimentsN'], [st.code_listings, 'listings']].forEach(function (x) {
+          if (!x[0]) return;
+          var li = el('li'); li.append(el('b', null, W.fmt(x[0])), el('span', null, pluralWord(x[1], x[0])));
+          $id('c-libs').appendChild(li);
+        });
+        card('c-lib');
+      }
+      var v = st.visitors;
+      if (v && v.students) {
+        W.countUp($id('i-students'), v.students);
+        $id('i-pages').innerHTML = L('pagesOpened', { n: '<b>' + W.fmt(v.experiment_views) + '</b>' });
+        // Students per day as a small spark of bars, the busiest day in green; the chart itself is on /stats/
+        var rows = v.daily || [], max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+        var peak = rows.reduce(function (a, r) { return !a || r[1] > a[1] ? r : a; }, null);
+        rows.forEach(function (r) { var i = el('i', r === peak ? 'pk' : ''); i.style.height = Math.max(4, Math.round(100 * r[1] / max)) + '%'; $id('i-spark').appendChild(i); });
+        card('c-ins');
+      }
+    });
   })();
 </script>
 
@@ -313,6 +495,52 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .tool-line { font-size: 15px; line-height: 1.4; color: var(--mu); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
   .sx .tool > .chev { color: var(--mu) }
 
+  /* Your classes today, from the timetable you chose: one row of cards above the labs */
+  .sx .today { margin-bottom: 40px }
+  .sx .today[hidden] { display: none }
+  .sx .today-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 14px }
+  .sx .today-head h2 { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--mu) }
+  .sx .today-head .more { font-size: 15px }
+  .sx .today-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none }
+  .sx .sess { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 18px; background: var(--band) }
+  .sx .sess-time { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mu) }
+  .sx .sess.now .sess-time { color: var(--i) }
+  .sx .sess-now { padding: 2px 8px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-size: 12px; font-weight: 500 }
+  .sx .sess-name { font-size: 18px; letter-spacing: -.015em; color: var(--i) }
+  .sx .sess-name b { font-weight: 600 }
+  /* A lab course's code in its lab's colour, as on the lab tiles */
+  .sx .sess[data-lab] .sess-name b { color: color-mix(in srgb, var(--a) 80%, var(--i)) }
+  .sx .sess-where { font-size: 15px; line-height: 1.4; color: var(--mu) }
+
+  /* This semester: countdown, the library and Insights, three cards in a row */
+  .sx .usage { padding-block: clamp(72px, 9vw, 112px) 0 }
+  .sx .usage[hidden], .sx .ucard[hidden], .sx .c-before[hidden] { display: none }
+  .sx .usage h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1 }
+  .sx .ucards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 32px 0 0; padding: 0; list-style: none }
+  .sx .ucard { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px; border-radius: 18px; background: var(--band) }
+  .sx .ucard h3 { margin: 0; font-size: 15px; font-weight: 500; color: var(--mu) }
+  .sx .ucard .more { margin-top: auto; padding-top: 4px; font-size: 15px }
+  .sx .ucard .big { display: flex; align-items: flex-end; gap: 12px; margin: 0 }
+  .sx .ucard .big > b { font-size: clamp(48px, 5vw, 64px); font-weight: 600; line-height: .9; letter-spacing: -.04em; color: var(--i); font-variant-numeric: tabular-nums }
+  .sx .ucard .big > span { display: flex; flex-direction: column; padding-bottom: 2px; font-size: 15px; line-height: 1.35; color: var(--mu) }
+  .sx .ucard .big strong { font-weight: 600; color: var(--i) }
+  .sx .c-before h4 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--mu) }
+  .sx .c-before ul { margin: 0; padding: 0; list-style: none }
+  .sx .c-before li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px }
+  .sx .c-date { color: var(--mu); font-variant-numeric: tabular-nums }
+  .sx .c-title { color: var(--i); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .sx .c-in { color: var(--mu); white-space: nowrap }
+  .sx .lib { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none }
+  .sx .lib li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line) }
+  .sx .lib li:first-child { border-top: 0; padding-top: 0 }
+  .sx .lib b { font-size: 32px; font-weight: 600; letter-spacing: -.03em; color: var(--i); font-variant-numeric: tabular-nums }
+  .sx .lib span { font-size: 15px; color: var(--mu) }
+  .sx .i-pages { margin: 0; font-size: 15px; color: var(--mu) }
+  .sx .i-pages b { font-weight: 600; color: var(--i) }
+  .sx .spark { display: flex; align-items: flex-end; gap: 2px; height: 56px }
+  .sx .spark i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--line2) }
+  .sx .spark i.pk { background: var(--green) }
+
   /* What every lab site has: a quiet grid, icon over title over one line */
   .sx .every { padding-block: clamp(72px, 9vw, 112px); background: var(--band) }
   .sx .every h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1 }
@@ -335,6 +563,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
 
   @media (max-width: 960px) {
     .sx .start-grid { grid-template-columns: minmax(0, 1fr) }
+    .sx .ucards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
     .sx .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   }
   @media (max-width: 600px) {
@@ -343,6 +572,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     .sx .find kbd, .sx .find-long { display: none }
     .sx .find-short { display: inline }
     .sx .feat-grid { gap: 32px 20px }
+    .sx .ucards { grid-template-columns: minmax(0, 1fr) }
   }
   @media (prefers-reduced-motion: reduce) {
     .sx .btn:active, .sx a:hover .chev { transform: none }

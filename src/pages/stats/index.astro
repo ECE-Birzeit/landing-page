@@ -1,4 +1,9 @@
 ---
+// Insights: how the lab sites are read this semester. Data: /stats.json (scripts/stats.py, run by the
+// deploy) for visitors and pages, and bzu-course-catalog for how many students each lab course has on
+// Ritaj. Top to bottom: four numbers about the lab sites, visitors per day, then the department this
+// semester from the course catalog: four numbers against the last regular semester, the biggest
+// courses and the busiest rooms.
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import { langOf, pick } from '../../i18n';
@@ -12,47 +17,59 @@ const s = pick(stats, lang);
   <link rel="stylesheet" href="/assets/widgets.css">
 </Fragment>
 <style is:global>
-
-
   /* Each lab borrows its site's accent */
   [data-theme=light] [data-lab=encs4110] { --a: #dc2626 } [data-theme=light] [data-lab=encs4101] { --a: #0369a1 }
   [data-theme=light] [data-lab=encs5150] { --a: #c2410c } [data-theme=light] [data-lab=encs5101] { --a: #00787f }
   [data-theme=dark] [data-lab=encs4110] { --a: #f87171 } [data-theme=dark] [data-lab=encs4101] { --a: #38bdf8 }
   [data-theme=dark] [data-lab=encs5150] { --a: #fb923c } [data-theme=dark] [data-lab=encs5101] { --a: #3cc5cb }
 
-  .win { min-width: 0; display: flex; flex-direction: column }
+  #dash { padding-top: 8px; padding-bottom: 96px }
+  #body[hidden], .status[hidden] { display: none }
+  .chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease) }
+  a:hover > .chev { transform: translateX(2px) }
+  [dir=rtl] .chev { transform: scaleX(-1) }
 
-  /* Insights */
-  main > .wrap { display: flex; flex-direction: column; gap: 20px; padding-top: 28px; padding-bottom: 76px }
-  #body { display: flex; flex-direction: column; gap: 20px}
-  .row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px}
-  .row11 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px}
-  @media (max-width: 900px) { .row2, .row11 { grid-template-columns: minmax(0, 1fr) } }
-  .pad { display: flex; flex-direction: column; gap: 20px; padding: 24px}
-  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-  .kpi { display: flex; flex-direction: column; gap: 8px; padding: 24px 24px 24px; border-inline-end: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 -1px; margin-inline-end: -1px; min-width: 0 }
-  .kpi b { font: 500 clamp(34px, 4vw, 52px)/.95 var(--display); letter-spacing: -.03em }
-  .kpi span { font: 500 13px var(--mono); color: var(--mu2) }
-  .kpi small { font: 400 12px var(--mono); color: var(--mu) }
-  .big { display: flex; align-items: baseline; gap: 12px}
-  .big b { font: 500 52px/.9 var(--display); letter-spacing: -.03em }
-  .big span { font: 400 13px var(--mono); color: var(--mu) }
-  .facts { display: flex; flex-direction: column; gap: 8px; font: 400 12px var(--mono); color: var(--mu2) }
-  .facts span:last-child { color: var(--mu) }
-  .sep { padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px}
-  .data { width: 100%; border-collapse: collapse; font: 400 13px var(--mono) }
-  .data th { padding: 0 24px 12px; font-weight: 400; font-size: 12px; color: var(--mu); text-align: end }
-  .data td { padding: 12px 24px; border-top: 1px solid var(--line); text-align: end; white-space: nowrap }
-  .data th:first-child, .data td:first-child { text-align: start }
-  .data td:first-child { white-space: normal }
-  .data td em { font-style: normal; color: var(--a) }
-  .data td small { color: var(--mu) }
-  .data tfoot td { background: var(--soft); font-weight: 600 }
-  .data-box { overflow-x: auto }
-  @media (max-width: 560px) { .data th, .data td { padding-inline: 12px } .data td small { display: none } }
-  .note { margin: 0; padding: 16px 24px 20px; font: 400 12px/1.6 var(--mono); color: var(--mu) }
-  .foot-note { margin: 8px 0 0; font: 400 12px/1.7 var(--mono); color: var(--mu) }
+  /* Four numbers between two rules, no boxes */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line) }
+  .kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 26px 24px 26px 0 }
+  .kpi + .kpi { padding-inline-start: 24px; border-inline-start: 1px solid var(--line) }
+  .kpi b { font-size: clamp(36px, 4.4vw, 56px); font-weight: 600; line-height: 1; letter-spacing: -.04em }
+  .kpi span { font-size: 15px; color: var(--i) }
+  .kpi small { font-size: 13px; line-height: 1.45; color: var(--mu) }
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .kpi:nth-child(3) { padding-inline-start: 0; border-inline-start: 0 }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line) }
+  }
+
+  /* Visitors per day: one wide tile */
+  .tile { display: flex; flex-direction: column; gap: 20px; margin-top: 24px; padding: 24px; border-radius: 18px; background: var(--band) }
+  .tile .w-title h2 { font: 600 17px var(--sans); letter-spacing: -.01em }
+  .tile .w-title span, .tile .axis { font-size: 13px }
+
+  /* The department this semester, from Ritaj's course offering */
+  .dept-h { margin: 64px 0 4px; font: 600 clamp(26px, 3vw, 36px)/1.15 var(--sans); letter-spacing: -.03em }
+  .dept-sub { margin: 0 0 20px; font-size: 15px; color: var(--mu) }
+  #dept[hidden] { display: none }
+  .kpi small.up { color: var(--ok) }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 24px }
+  .row2 .tile { margin-top: 0 }
+  @media (max-width: 900px) { .row2 { grid-template-columns: minmax(0, 1fr) } }
+  .rank { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none }
+  .rank a { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: baseline; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--i); text-decoration: none }
+  .rank li:first-child a { border-top: 0; padding-top: 0 }
+  .rank .n { font-size: 13px; color: var(--mu); font-variant-numeric: tabular-nums }
+  .rank .t { min-width: 0 }
+  .rank .t b { display: block; font-size: 15px; font-weight: 600 }
+  .rank .t span { display: block; overflow: hidden; font-size: 13px; color: var(--mu); white-space: nowrap; text-overflow: ellipsis }
+  .rank .v { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+  .rank .v small { font-size: 13px; font-weight: 400; color: var(--mu) }
+  .rank .w-track { grid-column: 2 / span 2; height: 5px }
+  .rank a:hover .t b { text-decoration: underline; text-underline-offset: 3px }
+
+  .foot-note { max-width: 80ch; margin: 32px 0 0; font-size: 14px; line-height: 1.65; color: var(--mu) }
+  .status { padding: 48px 0; color: var(--mu) }
+  :focus-visible { outline: 2px solid var(--ok); outline-offset: 3px }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 </style>
 
@@ -60,52 +77,30 @@ const s = pick(stats, lang);
   <PageHead title={s.h1}>{s.lede}</PageHead>
 
   <div class="wrap" id="dash">
-
     <div class="status" id="status">{s.loading}</div>
 
     <div id="body" hidden>
-      <div class="win">
+      <div class="kpis">
+        <div class="kpi"><b id="k-visitors"></b><span>{s.kpi.visitors}</span><small>{s.kpi.visitorsHow}</small></div>
+        <div class="kpi"><b id="k-views"></b><span>{s.kpi.views}</span><small>{s.kpi.viewsHow}</small></div>
+        <div class="kpi"><b id="k-enrolled">–</b><span>{s.kpi.enrolled}</span><small id="k-enrolled-n">{s.kpi.enrolledHow}</small></div>
+        <div class="kpi"><b id="k-phone"></b><span>{s.kpi.phone}</span><small id="k-phone-n"></small></div>
+      </div>
+
+      <section class="tile"><div class="w-title"><h2>{s.perDay}</h2><span id="daily-note"></span></div><div id="w-daily"></div></section>
+
+      <div id="dept" hidden>
+        <h2 class="dept-h">{s.deptH}</h2>
+        <p class="dept-sub" id="dept-sub"></p>
         <div class="kpis">
-          <div class="kpi"><b id="k-students"></b><span>{s.kpi.students}</span><small id="k-students-n"></small></div>
-          <div class="kpi"><b id="k-views"></b><span>{s.kpi.views}</span><small>{s.kpi.across}</small></div>
-          <div class="kpi"><b id="k-per"></b><span>{s.kpi.per}</span><small>{s.kpi.perHow}</small></div>
-          <div class="kpi"><b id="k-phone"></b><span>{s.kpi.phone}</span><small id="k-phone-n"></small></div>
+          <div class="kpi"><b id="d-courses"></b><span>{s.dept.courses}</span><small data-vs="courses"></small></div>
+          <div class="kpi"><b id="d-sections"></b><span>{s.dept.sections}</span><small data-vs="sections"></small></div>
+          <div class="kpi"><b id="d-seats"></b><span>{s.dept.seats}</span><small data-vs="seats"></small></div>
+          <div class="kpi"><b id="d-insts"></b><span>{s.dept.instructors}</span><small data-vs="insts"></small></div>
         </div>
-      </div>
-
-      <div class="row2">
-        <div class="win">
-          <div class="pad"><div class="w-title"><h2>{s.studentsPerDay}</h2><span id="daily-note">{s.pointBar}</span></div><div id="w-daily"></div></div></div>
-        <div class="win">
-          <div class="pad">
-            <div class="w-title"><h2>{s.semester}</h2><span id="term"></span></div>
-            <div class="big"><b id="week"></b><span id="weeks"></span></div>
-            <div id="w-sem"></div>
-            <div class="facts" id="facts"></div>
-          </div></div>
-      </div>
-
-      <div class="row2">
-        <div class="win">
-          <div class="pad"><div class="w-title"><h2>{s.whenRead}</h2><span id="heat-note"></span></div><div id="w-heat"></div></div></div>
-        <div class="win">
-          <div class="pad">
-            <div class="w-title"><h2>{s.devices}</h2><span>{s.students}</span></div><div id="w-dev"></div>
-            <div class="sep"><div class="w-title"><h2>{s.byLab}</h2></div><div id="w-labs"></div></div>
-          </div></div>
-      </div>
-
-      <div class="row11">
-        <div class="win">
-          <div class="pad"><div class="w-title"><h2>{s.topExp}</h2><span>{s.pageViews}</span></div><div id="w-top"></div></div></div>
-        <div class="win">
-          <div class="pad" style="padding-bottom: 6px"><div class="w-title"><h2>{s.everyLab}</h2><span>{s.thisSemester}</span></div></div>
-          <div class="data-box"><table class="data">
-            <thead><tr>{s.cols.map((c) => <th>{c}</th>)}</tr></thead>
-            <tbody id="labs"></tbody>
-            <tfoot><tr id="labs-total"></tr></tfoot>
-          </table></div>
-          <p class="note" id="labs-note"></p>
+        <div class="row2">
+          <section class="tile"><div class="w-title"><h2>{s.biggest}</h2><span>{s.biggestNote}</span></div><ol class="rank" id="r-courses"></ol></section>
+          <section class="tile"><div class="w-title"><h2>{s.rooms}</h2><span>{s.roomsNote}</span></div><ol class="rank" id="r-rooms"></ol></section>
         </div>
       </div>
 
@@ -114,78 +109,124 @@ const s = pick(stats, lang);
   </div>
 </main>
 
-
 <script is:inline src="/assets/widgets.js"></script>
 <script is:inline>
   (function () {
-    var root = document.documentElement;
-
     var W = window.ECEWidgets, fmt = W.fmt, T = I18N.s;
-    function longDate(d) { return d.toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short', year: 'numeric' }); }
     var $ = function (id) { return document.getElementById(id); };
-    var NAMES = { encs4110: 'Computer Design Laboratory', encs4101: 'Embedded Systems Laboratory', encs5150: 'Advanced Computer Systems Engineering Laboratory', encs5101: 'Microprocessor and Embedded Systems Laboratory' };
-    function cell(tag, text, cls) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    var LABS = ['encs4110', 'encs4101', 'encs5150', 'encs5101'];
+    var CATALOG = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
+    function longDate(d) { return d.toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-    window.ECEWidgets.load().then(function (s) {
+    // ECE in the course catalog: Ritaj's offering for the semester under way and the last regular
+    // (not summer) semester before it. A course's students are its busiest kind of section (lectures
+    // and labs of one course are the same students), so a course is counted once.
+    var DEPT = /^(ENCS|ENEE|MSCE)/;
+    var getJ = function (u) { return fetch(CATALOG + u).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    function students(c) {
+      var by = {};
+      c.sections.forEach(function (x) { by[x.type] = (by[x.type] || 0) + (x.enrolled || 0); });
+      return Math.max.apply(null, Object.keys(by).map(function (k) { return by[k]; }).concat([0]));
+    }
+    function sum(d) {
+      var ece = (d.courses || []).filter(function (c) { return DEPT.test(c.code); }), insts = {}, sections = 0, seats = 0, rooms = {}, classes = {}, seen = {};
+      ece.forEach(function (c) {
+        seats += students(c);
+        c.sections.forEach(function (x) {
+          sections++;
+          (x.instructors || [x.instructor]).forEach(function (i) { if (i && i !== 'TBA') insts[i] = 1; });
+          // A room's hours a week; a meeting two sections share counts once
+          (x.meetings || []).forEach(function (m) {
+            if (!m.room || !m.start || !m.end) return;
+            var k = m.room + m.day + m.start + m.end;
+            if (seen[k]) return; seen[k] = 1;
+            var t = function (h) { return +h.slice(0, 2) * 60 + +h.slice(3, 5); };
+            rooms[m.room] = (rooms[m.room] || 0) + (t(m.end) - t(m.start)) / 60;
+            classes[m.room] = (classes[m.room] || 0) + 1;
+          });
+        });
+      });
+      return { name: d.name, ece: ece, courses: ece.length, sections: sections, seats: seats, insts: Object.keys(insts).length, rooms: rooms, classes: classes };
+    }
+    getJ('index.json').then(function (idx) {
+      var cur = idx.current && idx.current.term;
+      if (!cur) throw 0;
+      var prev = (idx.published_terms || Object.keys(idx.terms)).filter(function (t) { return t < cur && idx.terms[t] && !/summer/i.test(idx.terms[t].name); }).sort().pop();
+      return Promise.all([getJ(cur + '.json'), prev ? getJ(prev + '.json').catch(function () { return null; }) : null]);
+    }).then(function (r) {
+      var d = r[0], now = sum(d), was = r[1] ? sum(r[1]) : null;
+
+      // Students in the four lab courses, for the numbers at the top
+      var labTotal = 0;
+      d.courses.forEach(function (c) { if (LABS.indexOf(c.code.toLowerCase()) !== -1) labTotal += students(c); });
+      if (labTotal) { $('k-enrolled').textContent = fmt(labTotal); $('k-enrolled-n').textContent = L('enrolledIn', { term: d.name || '' }); }
+
+      $('dept-sub').textContent = was ? L('deptSub', { term: now.name, prev: was.name }) : L('deptSubOne', { term: now.name });
+      [['d-courses', 'courses'], ['d-sections', 'sections'], ['d-seats', 'seats'], ['d-insts', 'insts']].forEach(function (k) {
+        W.countUp($(k[0]), now[k[1]]);
+        var small = document.querySelector('[data-vs=' + k[1] + ']');
+        if (!was) return;
+        var diff = now[k[1]] - was[k[1]];
+        small.textContent = diff ? L(diff > 0 ? 'up' : 'down', { n: fmt(Math.abs(diff)) }) : T.same;
+        small.classList.toggle('up', diff > 0);
+      });
+
+      // Biggest courses by students; each opens its weekly schedule
+      function rank(box, list, max, href, value) {
+        list.forEach(function (x, k) {
+          var li = el('li'), a = el('a'), t = el('span', 't'), track = el('div', 'w-track'), fill = el('i');
+          a.href = href(x);
+          t.append(el('b', null, x.title), el('span', null, x.sub));
+          fill.style.width = Math.max(2, Math.round(100 * x.n / max)) + '%';
+          fill.style.setProperty('--k', k * 60 + 'ms');
+          track.appendChild(fill);
+          var v = el('span', 'v'); v.innerHTML = value(x);
+          a.append(el('span', 'n', String(k + 1)), t, v, track);
+          li.appendChild(a); box.appendChild(li);
+        });
+      }
+      // Ritaj's names are in capitals: title case them, keeping short joining words small
+      var SMALL = /^(and|of|for|in|to|the|a|an|on|with)$/;
+      var cap = function (n) { return n.toLowerCase().split(' ').map(function (w, i) { return i && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); };
+      var big = now.ece.map(function (c) { return { title: c.code, sub: cap(c.name), n: students(c) }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
+      rank($('r-courses'), big, big[0] ? big[0].n : 1, function (x) { return '/schedules/?dept=all&view=course&q=' + encodeURIComponent(x.title); }, function (x) { return fmt(x.n); });
+      var rooms = Object.keys(now.rooms).map(function (k) { return { title: k, sub: '', n: Math.round(now.rooms[k]) }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
+      rooms.forEach(function (x) { x.sub = L('roomSub', { n: now.classes[x.title] }); });
+      rank($('r-rooms'), rooms, rooms[0] ? rooms[0].n : 1, function (x) { return '/schedules/?view=room&q=' + encodeURIComponent(x.title); }, function (x) { return L('hours', { n: fmt(x.n) }); });
+      $('dept').hidden = false;
+      document.querySelectorAll('#dept .tile').forEach(function (w) { W.reveal([w]); });
+    }).catch(function () {});
+
+    W.load().then(function (s) {
       var v = s && s.visitors;
       if (!v || !v.students) { $('status').textContent = T.unavailable; return; }
       var first = v.daily && v.daily.length ? W.day(v.daily[0][0]) : null;
       var wk = W.week(v.term_dates);
-      // The page head: the semester, the teaching week and when the numbers were last counted
+
+      // The page head: the semester, the teaching week, when counting began and when it last ran
       var counted = new Date(s.generated_at.slice(0, 10) + 'T00:00:00');
       var pairs = [v.term ? [v.term, ''] : null, wk && wk.now <= wk.of ? [W.ordinal(wk.now), T.teachingWeek] : null,
-        [longDate(counted), T.lastCounted]];
+        first ? [longDate(first), T.countedFrom] : null, [longDate(counted), T.lastCounted]];
       $('pfacts').replaceChildren.apply($('pfacts'), pairs.filter(Boolean).map(function (x) {
-        var d = cell('div'); d.appendChild(cell('dt', x[1])); d.appendChild(cell('dd', x[0])); return d;
+        var d = el('div'); d.appendChild(el('dt', null, x[1])); d.appendChild(el('dd', null, x[0])); return d;
       }));
 
-      W.countUp($('k-students'), v.students);
-      $('k-students-n').textContent = first ? L('uniqueSince', { date: W.short(first) }) : '';
+      W.countUp($('k-visitors'), v.students);
       W.countUp($('k-views'), v.experiment_views);
-      W.countUp($('k-per'), +(v.experiment_views / v.students).toFixed(1), function (n) { return n.toLocaleString(I18N.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); });
-      var d = v.devices || {}, tot = Object.keys(d).reduce(function (a, k) { return a + d[k]; }, 0);
-      var small = (d.mobile || 0) + (d.tablet || 0);
-      if (tot) W.countUp($('k-phone'), Math.round(100 * small / tot), function (n) { return Math.round(n) + '%'; }); else $('k-phone').textContent = '–';
-      $('k-phone-n').textContent = L('students', { n: fmt(small) });
+      var d = v.devices || {}, tot = Object.keys(d).reduce(function (a, k) { return a + d[k]; }, 0), small = (d.mobile || 0) + (d.tablet || 0);
+      if (tot) { W.countUp($('k-phone'), Math.round(100 * small / tot), function (n) { return Math.round(n) + '%'; }); $('k-phone-n').textContent = L('ofVisitors', { n: fmt(small) }); }
+      else $('k-phone').textContent = '–';
 
-      W.daily($('w-daily'), v, 190);
-      if (first) $('daily-note').textContent = L('range', { a: W.short(first), b: W.short(W.day(v.daily[v.daily.length - 1][0])) });
+      W.daily($('w-daily'), v, 220);
+      var rows = v.daily || [];
+      if (rows.length) $('daily-note').textContent = L('range', { a: W.short(W.day(rows[0][0])), b: W.short(W.day(rows[rows.length - 1][0])) });
 
-      $('term').textContent = v.term || '';
-      if (wk) { var over = wk.now > wk.of; $('week').textContent = over ? wk.of : W.ordinal(wk.now); $('weeks').textContent = over ? T.weeksTaught : T.teachingWeek; }
-      W.semester($('w-sem'), v.term_dates);
       var td = v.term_dates || {};
-      [[T.teachingEnds, td.teaching_ends], [T.exams, td.exams_start && td.exams_end ? W.short(W.day(td.exams_start)) + '–' + W.short(W.day(td.exams_end)) : null]].forEach(function (f) {
-        if (f[1]) $('facts').appendChild(cell('span', f[0] + (f[1].length === 10 ? W.short(W.day(f[1])) : f[1])));
-      });
-      $('facts').appendChild(cell('span', T.datesFrom));
-
-      W.heat($('w-heat'), v, 0, 23, [0, 6, 8, 12, 16, 20, 23]);
-      W.byDay($('w-heat'), v);
-      var best = W.busiest(v), bd = W.busiestDay(v);
-      $('heat-note').textContent = L('heatNote', { day: W.DAYS[best[0]], h: String(best[1]).padStart(2, '0') }) + (bd ? L('busiestDay', { day: bd }) : '');
-      W.devices($('w-dev'), v);
-      W.labBars($('w-labs'), s.labs, 'students');
-      W.top($('w-top'), v, 6);
-
-      Object.keys(NAMES).forEach(function (l) {
-        var x = s.labs[l]; if (!x) return;
-        var tr = document.createElement('tr');
-        tr.dataset.lab = l;
-        var first = cell('td');
-        var nm = cell('small', NAMES[l]); nm.lang = 'en';
-        first.append(cell('em', '■'), ' ', cell('b', l.toUpperCase()), ' ', nm);
-        tr.append(first, cell('td', fmt(x.students)), cell('td', fmt(x.experiment_views)), cell('td', x.experiments), cell('td', x.code_listings));
-        $('labs').appendChild(tr);
-      });
-      $('labs-total').append(cell('td', T.allLabs), cell('td', fmt(v.students)), cell('td', fmt(v.experiment_views)), cell('td', s.experiments), cell('td', s.code_listings));
-      $('labs-note').textContent = L('labsNote', { n: fmt(v.students) });
       $('foot-note').textContent = (first ? L('began', { a: longDate(first), b: longDate(W.day(td.teaching_starts)) }) : '') + T.foot;
-
       $('status').hidden = true;
       $('body').hidden = false;
-      // Windows below the first screen rise in as they scroll into view
-      document.querySelectorAll('#body .win').forEach(function (w) { W.reveal([w]); });
+      document.querySelectorAll('#body > .tile').forEach(function (w) { W.reveal([w]); });
     }).catch(function () { $('status').textContent = T.loadFail; });
   })();
 </script>

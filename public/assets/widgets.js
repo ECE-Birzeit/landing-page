@@ -6,7 +6,7 @@
   // Arabic; the embeddable /widget/ page has none and gets the English below
   var I = window.I18N;
   var EN = {
-    studentsViews: '{date}: {s} students, {v} page views', dailyLabel: 'Students per day from {a} to {b}; the busiest day was {peak} with {n} students.',
+    studentsViews: '{date}: {s} visitors, {v} page views', dailyLabel: 'Visitors per day from {a} to {b}; the busiest day was {peak} with {n} visitors.',
     peak: 'peak {n} · {date}', heatLabel: 'Experiment page views by weekday and hour; busiest {day} at {h}:00.', cellViews: '{day} {h}:00 · {n} page views',
     byDayLabel: 'Experiment page views by weekday', devices: { desktop: 'Desktop', mobile: 'Mobile', tablet: 'Tablet' }, exp: 'Exp {n}', students: '{n} students',
     teachingStarts: '{date} teaching starts', exams: '{a}–{b} exams', startsIn: 'Teaching starts in {days}', weeksLeft: '{weeks} of teaching left',
