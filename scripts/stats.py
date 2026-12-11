@@ -85,7 +85,8 @@ def analytics() -> dict | None:
         return None
     since = term["teaching_starts"]
     hosts = {"stringFilter": {"matchType": "FULL_REGEXP", "value": "|".join(f"{l}\\.birzeit\\.me" for l in LABS)}}
-    experiments = {"stringFilter": {"matchType": "CONTAINS", "value": "/experiments/"}}
+    # An experiment page, not the experiments list ("/experiments/"), which used to be counted too
+    experiments = {"stringFilter": {"matchType": "FULL_REGEXP", "value": ".*/experiments/[^/]+/?"}}
 
     def report(dimensions: list[str], page_filter: bool, order: str | None = None, limit: int | None = None) -> list[dict]:
         filters = [{"filter": {"fieldName": "hostName", **hosts}}]
@@ -137,7 +138,7 @@ def analytics() -> dict | None:
     merged: dict[tuple, dict] = {}
     for r in report(["hostName", "pagePath", "pageTitle"], True, order="screenPageViews", limit=40):
         lab, path = r["dims"][0].split(".")[0], r["dims"][1]
-        if path.rstrip("/").endswith("/experiments") or r["dims"][2] == "This page moved":
+        if path.rstrip("/").endswith("/experiments") or path.rstrip("/").endswith("/experiments/index") or r["dims"][2] == "This page moved":
             continue
         key = (lab, normalise(lab, path))
         t = merged.setdefault(key, {"lab": lab, "path": key[1], "title": r["dims"][2].split(" | ")[0], "views": 0, "students": 0})

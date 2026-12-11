@@ -73,6 +73,15 @@ const s = pick(schedules, lang);
   .blk.live { box-shadow: 0 0 0 2px var(--c) }
   .item.live .tm { color: var(--ok) }
 
+  /* Narrower screens: the view switch, then department and semester side by side, then the search, each
+     row the full width, rather than boxes of three different widths wrapping wherever they fall */
+  @media (max-width: 960px) {
+    .views { width: 100% }
+    .pick.dept { flex: 1 1 0; width: auto }
+    .pick.term { flex: 1 1 0; width: auto }
+    .pick.combo { width: 100% }
+  }
+  @media (max-width: 560px) { .pick.dept, .pick.term { flex: 1 1 100% } }
   @media (max-width: 720px) {
     .week { display: none }
     .days { display: grid }
