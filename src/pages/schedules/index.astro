@@ -1,10 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { langOf, pick, localizeLinks } from '../../i18n';
 import { schedules, site, common } from '../../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(schedules, lang);
+const s = schedules;
 ---
 <Base title={s.title} description={s.description} path="/schedules/" ogDescription={s.ogDescription} nav="schedules" skip={{ href: "#week", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
@@ -124,7 +122,7 @@ const s = pick(schedules, lang);
 </style>
 
 <main id="main" data-anim="all">
-  <PageHead title={s.h1}><Fragment set:html={localizeLinks(s.lede, lang)} /></PageHead>
+  <PageHead title={s.h1}><Fragment set:html={s.lede} /></PageHead>
 
   <div class="wrap">
     <div class="tools">
@@ -137,7 +135,7 @@ const s = pick(schedules, lang);
       <label class="pick term" id="termpick" hidden><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg></b><select id="term" aria-label={s.semester}></select><span class="caret" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span></label>
       <div class="pick combo" id="combo"><b aria-hidden="true"><svg class="ico" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg></b><input id="pick" type="text" role="combobox" aria-expanded="false" aria-controls="pick-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder={s.loading} disabled><span class="caret" id="optcount"></span><ul class="combo-list" id="pick-list" role="listbox" hidden></ul></div>
       <span class="kicker" id="summary"></span>
-      <span class="exp noprint"><wa-button appearance="outlined" size="s" id="share" title={s.shareTitle}>{pick(common, lang).copyLink}</wa-button><wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button><wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button></span>
+      <span class="exp noprint"><wa-button appearance="outlined" size="s" id="share" title={s.shareTitle}>{common.copyLink}</wa-button><wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button><wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button></span>
       <span class="kicker meta-right" id="updated"></span>
     </div>
 
@@ -766,6 +764,6 @@ const s = pick(schedules, lang);
   })();
 </script>
 <Fragment slot="footer">
-  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{pick(site, lang).catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{site.catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
 </Fragment>
 </Base>

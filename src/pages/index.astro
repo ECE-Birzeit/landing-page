@@ -1,17 +1,17 @@
 ---
-// The home page at /. Its words are in strings.ts under home, with the Arabic beside them for when /ar/
-// comes back (a one-line src/pages/ar/index.astro that renders this file). No screenshots, the site's neutral paper and one green accent.
+// The home page at /. Its words are in strings.ts under home. No screenshots, the site's neutral paper and one green accent.
 // The first screen is the useful part: one search for everything, the labs and the schedule tools side
 // by side, and the next date on the academic calendar. Lab names and boards stay in English, as on /labs/.
 import Base from '../layouts/Base.astro';
-import { langOf, pick, localPath, plural } from '../i18n';
-import { home } from '../i18n/strings';
+import { plural } from '../i18n';
+import { home, subscribe } from '../i18n/strings';
 import { labs } from '../lib/labs';
-const lang = langOf(Astro.url);
-const s = pick(home, lang);
-const u = (p: string) => localPath(lang, p);
-const exps = home.experiments[lang === 'ar' ? 1 : 0];
-const sep = lang === 'ar' ? '، ' : ', ';
+import Subscribe from '../components/Subscribe.astro';
+const s = home;
+const sub = subscribe;
+const u = (p: string) => p;
+const exps = home.experiments;
+const sep = ', ';
 
 
 // What every lab site has, in one quiet grid; icons in the same 24px grid and stroke, words in strings.ts
@@ -140,7 +140,14 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <p class="find-try">{s.tryWord} <button type="button" data-q="Masri207" lang="en">Masri207</button>{sep}<button type="button" data-q="ENCS4110" lang="en">ENCS4110</button> {s.orWord} <button type="button" data-q="Embedded" lang="en">Embedded</button></p>
+      <div class="hero-pills">
+      <button type="button" class="hero-cal" id="hero-cal" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M12 13v6M9 16h6"/></svg>
+        <span class="hero-cal-text" id="hero-cal-text">{s.heroCal}</span>
+        <span class="hero-cal-add"><span class="hca-long">{sub.homeBtn}</span><span class="hca-short">{s.heroCalAdd}</span></span>
+      </button>
       <a class="resume" id="resume" href="#" hidden><span class="resume-tag">{s.continueTag}</span><span class="resume-text"></span><Fragment set:html={chevron} /></a>
+      </div>
     </div>
   </section>
 
@@ -159,7 +166,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
                 <span class="lab-code" lang="en">{l.code}</span>
                 <span class="lab-name" lang="en">{l.name}</span>
                 <span class="lab-board" lang="en">{l.board}</span>
-                <span class="lab-foot"><span class="lab-n">{plural(lang, exps, l.n)}</span><span class="lab-go" data-go>{s.start}<Fragment set:html={chevron} /></span></span>
+                <span class="lab-foot"><span class="lab-n">{plural(exps, l.n)}</span><span class="lab-go" data-go>{s.start}<Fragment set:html={chevron} /></span></span>
               </a>
             </li>
           ))}
@@ -195,6 +202,8 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     </div>
   </section>
 
+  <wa-dialog id="subcal-dlg" label={sub.dialog} light-dismiss><Subscribe heading={false} /></wa-dialog>
+
   <section class="usage" id="usage" aria-labelledby="usage-h" hidden>
     <div class="wrap">
       <h2 id="usage-h">{s.semesterH}</h2>
@@ -203,7 +212,10 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
           <h3>{s.countdownH}</h3>
           <p class="big"><b id="c-n"></b><span><span id="c-until"></span><strong id="c-what"></strong></span></p>
           <div class="c-before" id="c-before" hidden><h4>{s.beforeThen}</h4><ul id="c-list"></ul></div>
-          <a class="more" href={u('/calendar/')}>{s.calendarLink}<Fragment set:html={chevron} /></a>
+          <div class="c-actions">
+            <a class="more" href={u('/calendar/')}>{s.calendarLink}<Fragment set:html={chevron} /></a>
+            <button type="button" class="c-add" id="c-add" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M12 13v6M9 16h6"/></svg>{sub.homeBtn}</button>
+          </div>
         </li>
         <li class="ucard" id="c-lib" hidden>
           <h3>{s.libraryH}</h3>
@@ -279,8 +291,8 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         });
       });
       if (!next) return d;
-      var when = next.date <= today ? L('now') : new Date(next.date + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: I18N.lang === 'ar' ? 'long' : 'short' });
-      document.getElementById('next-date').textContent = L('nextDate', { when: when, title: ((I18N.lang === 'ar' && next.ar) || next.title).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, '') });
+      var when = next.date <= today ? L('now') : new Date(next.date + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short' });
+      document.getElementById('next-date').textContent = L('nextDate', { when: when, title: (next.title || next.ar).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, '') });
       return d;
     }).catch(function () { return null; });
     calReady.then(today);
@@ -317,7 +329,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         var mine = pin;
         // The timetable link opens this exact timetable
         var q = new URLSearchParams({ term: pin.term, c: (Array.isArray(pin.c) ? pin.c : []).join(','), t: pin.t });
-        document.getElementById('today-edit').href = (I18N.lang === 'ar' ? '/ar' : '') + '/timetable/?' + q.toString().replace(/%2C/g, ',');
+        document.getElementById('today-edit').href = '/timetable/?' + q.toString().replace(/%2C/g, ',');
         var cal = (idx.terms[cur.term] && idx.terms[cur.term].calendar) || cur;
         if (!cal.teaching_starts || !cal.teaching_ends || iso > cal.teaching_ends) return;
         today.term = today.term || fetch(DATA + cur.term + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
@@ -390,6 +402,11 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     // Countdown to the next exams on the academic calendar (start, or their end while they run); with no
     // exams in the next four months, to the next start or end of teaching. Under it, up to three
     // holidays and deadlines that come first.
+    var dlg = document.getElementById('subcal-dlg');
+    document.getElementById('c-add').addEventListener('click', function () { dlg.open = true; });
+    document.getElementById('hero-cal').addEventListener('click', function () { dlg.open = true; });
+    // Opening a calendar app or copying the address closes the dialog's job; leave it open for copy feedback
+    dlg.addEventListener('click', function (e) { if (e.target.closest('.subcal-apps a')) setTimeout(function () { dlg.open = false; }, 300); });
     function countdown(cal) {
       if (!cal) return;
       var iso = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hebron' });
@@ -400,11 +417,14 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
       var next = function (kind) { return ev.filter(function (e) { return e.kind === kind && e.date > iso && days(e.date) <= 120; })[0]; };
       var target = next('exams') || next('term');
       if (!target) return;
-      var title = function (e) { return ((I18N.lang === 'ar' && e.ar) || e.title).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, ''); };
+      var title = function (e) { return (e.title || e.ar).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, ''); };
       var n = days(target.date);
       $id('c-n').textContent = n.toLocaleString(I18N.locale);
       $id('c-until').textContent = pluralWord('daysUntil', n);
       $id('c-what').textContent = title(target);
+      // The hero's pill says the same: "49 days until final exams start"
+      var hw = title(target);
+      $id('hero-cal-text').innerHTML = L('heroCalN', { n: n, what: '<b>' + (hw.charAt(0).toLowerCase() + hw.slice(1)).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</b>' });
       var first = ev.filter(function (e) { return e.date > iso && e.date < target.date && (e.kind === 'holiday' || e.kind === 'deadline' || e.kind === 'term'); }).slice(0, 3);
       first.forEach(function (e) {
         var li = el('li');
@@ -455,9 +475,6 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx :focus-visible { outline: 2px solid var(--green); outline-offset: 3px }
   .sx .chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease) }
   .sx a:hover .chev { transform: translateX(2px) }
-  /* Right to left the chevrons point the way the reader goes */
-  [dir=rtl] .sx .chev { transform: scaleX(-1) }
-  [dir=rtl] .sx a:hover .chev { transform: scaleX(-1) translateX(2px) }
 
   /* Hero: the headline, one line, and a search box that does the work */
   .sx .hero { padding-block: clamp(56px, 8vw, 104px) 48px; text-align: center }
@@ -472,7 +489,23 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .find-try { margin: 14px 0 0; font-size: 15px; color: var(--mu) }
   .sx .find-try button { padding: 0; border: 0; background: none; color: var(--green); font: 500 15px var(--sans); cursor: pointer }
   .sx .find-try button:hover { text-decoration: underline; text-underline-offset: 3px }
-  .sx .resume { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin-top: 24px; padding-block: 6px; padding-inline: 6px 14px; border-radius: 980px; background: var(--green-soft); color: var(--i); font-size: 15px; text-decoration: none }
+  /* Under the search: picking up your last experiment, and the academic calendar's countdown, which opens
+     the add-to-calendar dialog */
+  .sx .hero-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px }
+  .sx .hero-cal { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding-block: 6px; padding-inline: 14px 6px; border: 1px solid var(--line); border-radius: 980px; background: var(--card); color: var(--mu); font: 400 15px var(--sans); cursor: pointer; transition: border-color .15s var(--ease) }
+  .sx .hero-cal:hover { border-color: var(--line2) }
+  .sx .hero-cal:focus-visible { outline: 2px solid var(--green); outline-offset: 2px }
+  .sx .hero-cal > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--green); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+  .sx .hero-cal-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .sx .hero-cal-text b { font-weight: 600; color: var(--i) }
+  .sx .hero-cal-add { flex: none; padding: 4px 12px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-weight: 500; font-size: 14px }
+  .sx .hca-short { display: none }
+  @media (max-width: 480px) {
+    .sx .hero-cal { gap: 8px; padding-inline-start: 12px; font-size: 14px }
+    .sx .hca-long { display: none }
+    .sx .hca-short { display: inline }
+  }
+  .sx .resume { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding-block: 6px; padding-inline: 6px 14px; border-radius: 980px; background: var(--green-soft); color: var(--i); font-size: 15px; text-decoration: none }
   .sx .resume[hidden] { display: none }
   .sx .resume-tag { flex: none; padding: 4px 10px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-weight: 500; font-size: 14px }
   .sx .resume-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -528,6 +561,16 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .ucard { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 24px; border-radius: 18px; background: var(--band) }
   .sx .ucard h3 { margin: 0; font-size: 15px; font-weight: 500; color: var(--mu) }
   .sx .ucard .more { margin-top: auto; padding-top: 4px; font-size: 15px }
+  /* The countdown's actions: add the calendar to your own (a dialog with the calendar apps), then the full calendar */
+  .sx .c-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: auto; padding-top: 4px }
+  .sx .c-actions .more { margin-top: 0; padding-top: 0; font-size: 15px }
+  /* Add to my calendar: a link like the cards' others, its calendar icon in place of the chevron */
+  .sx .c-add { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; margin-block: -12px; border: 0; background: none; color: var(--green); font: 500 15px var(--sans); white-space: nowrap; cursor: pointer }
+  .sx .c-add:hover { text-decoration: underline; text-underline-offset: 4px }
+  .sx .c-add:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px }
+  .sx .c-add svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+  #subcal-dlg { --width: min(480px, calc(100vw - 32px)) }
+  #subcal-dlg::part(dialog) { border: 1px solid var(--line2); border-radius: 16px; background: var(--card) }
   .sx .ucard .big { display: flex; align-items: flex-end; gap: 12px; margin: 0 }
   .sx .ucard .big > b { font-size: clamp(48px, 5vw, 64px); font-weight: 600; line-height: .9; letter-spacing: -.04em; color: var(--i); font-variant-numeric: tabular-nums }
   .sx .ucard .big > span { display: flex; flex-direction: column; padding-bottom: 2px; font-size: 15px; line-height: 1.35; color: var(--mu) }
@@ -584,7 +627,6 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   }
   @media (prefers-reduced-motion: reduce) {
     .sx .btn:active, .sx a:hover .chev { transform: none }
-    [dir=rtl] .sx a:hover .chev { transform: scaleX(-1) }
   }
 </style>
 </Base>

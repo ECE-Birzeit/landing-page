@@ -2,8 +2,8 @@
    Each function fills a container element; nothing here invents data, and a missing field draws nothing.
    Styles: assets/widgets.css. */
 (function () {
-  // Words: from the page's strings (window.I18N, set by Base.astro, src/i18n/strings.ts) in English or
-  // Arabic; the embeddable /widget/ page has none and gets the English below
+  // Words: from the page's strings (window.I18N, set by Base.astro, src/i18n/strings.ts); the
+  // embeddable /widget/ page has none and gets the same words below
   var I = window.I18N;
   var EN = {
     studentsViews: '{date}: {s} visitors, {v} page views', dailyLabel: 'Visitors per day from {a} to {b}; the busiest day was {peak} with {n} visitors.',
@@ -12,7 +12,7 @@
     teachingStarts: '{date} teaching starts', exams: '{a}–{b} exams', startsIn: 'Teaching starts in {days}', weeksLeft: '{weeks} of teaching left',
     lastWeek: 'Last week of teaching', toExams: '{days} to exams', examsUntil: 'Exams until {date}', daysLeft: '{days} left', lastDay: 'last day'
   };
-  var S = I ? I.s.w : EN, LOC = I ? I.locale : 'en-GB', AR = !!I && I.lang === 'ar';
+  var S = I ? I.s.w : EN, LOC = I ? I.locale : 'en-GB';
   function t(k, v) { return String(S[k]).replace(/\{(\w+)\}/g, function (m, x) { return v && v[x] != null ? v[x] : m; }); }
   // "3 days" / "3 weeks", bold number, in the page's language
   function count(x, noun) {
@@ -191,7 +191,6 @@
 
   // 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd, 23rd
   function ordinal(n) {
-    if (AR) return String(n);
     var t = n % 100, u = n % 10;
     return n + (t >= 11 && t <= 13 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
   }

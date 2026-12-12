@@ -4,7 +4,7 @@
 // slot, add to <head> through slot="head", and add footer links through slot="footer".
 import { execSync } from 'node:child_process';
 import Jump from '../components/Jump.astro';
-import { langOf, localPath, LOCALE, pick, type Lang } from '../i18n';
+import { LOCALE } from '../i18n';
 import { site, common } from '../i18n/strings';
 import '../styles/wa.css';
 import '../styles/base.css';
@@ -27,24 +27,21 @@ const {
   title, description, ogDescription = description, ogImageAlt, path, nav = '',
   skip, brandHref = '/', showUpdated = false, i18n = {}
 } = Astro.props;
-// English only for now: the Arabic pages are switched off (the words stay in strings.ts), so lang is always
-// 'en' and localPath leaves links as they are
-const lang: Lang = langOf(Astro.url);
-const t = pick(site, lang);
-const url = new URL(localPath(lang, path), Astro.site).href;
+const t = site;
+const url = new URL(path, Astro.site).href;
 // What the page's script reads: window.I18N.s holds the shared strings and the page's own; L(key, vars)
 // fills one in, picking the plural form for vars.n
-const client = { lang, locale: LOCALE[lang], s: { ...pick(common, lang), ...i18n } };
+const client = { locale: LOCALE, s: { ...common, ...i18n } };
 const clientJson = JSON.stringify(client).replace(/</g, '\\u003c');
 
 // The footer date is the date of the latest commit, read when the site is built
 let updated = '';
 try { updated = execSync('git log -1 --format=%cs').toString().trim(); } catch { updated = new Date().toISOString().slice(0, 10); }
 
-const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const).map((id) => ({ href: localPath(lang, '/' + id + '/'), label: t.nav[id], id }));
+const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const).map((id) => ({ href: '/' + id + '/', label: t.nav[id], id }));
 ---
 <!DOCTYPE html>
-<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} class="wa-theme-default wa-palette-default">
+<html lang="en" class="wa-theme-default wa-palette-default">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,7 +66,6 @@ const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const)
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
-{lang === 'ar' && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">}
 <script is:inline set:html={`window.I18N = ${clientJson};
   I18N.pr = new Intl.PluralRules(I18N.locale);
   window.L = function (k, v) {
@@ -104,7 +100,7 @@ const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const)
 
 <header>
   <div class="wrap">
-    <a class="brand" href={brandHref.startsWith('#') ? brandHref : localPath(lang, brandHref)}><b>ECE Hub</b><span>{t.brandSub}</span></a>
+    <a class="brand" href={brandHref.startsWith('#') ? brandHref : brandHref}><b>ECE Hub</b><span>{t.brandSub}</span></a>
     <nav aria-label={t.navLabel}>
       {links.map((l) => <a href={l.href} aria-current={nav === l.id ? 'page' : undefined}>{l.label}</a>)}
     </nav>
@@ -152,7 +148,7 @@ const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const)
     <span class="grp">
       <slot name="footer" />
       <a href="https://github.com/ECE-Birzeit" target="_blank" rel="noopener">GitHub<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
-      {showUpdated && <span class="date">{t.updated} <time id="updated" datetime={updated}>{new Date(updated + 'T12:00:00').toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' })}</time></span>}
+      {showUpdated && <span class="date">{t.updated} <time id="updated" datetime={updated}>{new Date(updated + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}</time></span>}
     </span>
   </div>
 </footer>

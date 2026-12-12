@@ -1,10 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { langOf, pick, localizeLinks } from '../../i18n';
+import Subscribe from '../../components/Subscribe.astro';
 import { calendar, site } from '../../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(calendar, lang);
+const s = calendar;
 ---
 <Base title={s.title} description={s.description} path="/calendar/" ogDescription={s.ogDescription} nav="calendar" skip={{ href: "#list", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
@@ -74,8 +73,12 @@ const s = pick(calendar, lang);
   .next small { grid-column: 2; font: 400 12px var(--mono); color: var(--mu) }
   .next em { grid-row: 1; grid-column: 3; font: 500 13px var(--mono); font-style: normal; color: var(--mu2); white-space: nowrap }
   .side wa-button { width: 100% }
+  .dl-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+  .dl { display: grid; gap: 6px }
   .note { margin: 0; font: 400 12px/1.6 var(--mono); color: var(--mu) }
   .note a { color: var(--mu2); text-underline-offset: 3px }
+  /* Subscribe: a card of its own under the next date, so it's seen before the list */
+  .subbox { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--sh) }
 
   /* The dates, month by month: a date tile, then what happens */
   /* [size] lifts this above wa.css's size rule, which ties with it and comes later in the built CSS */
@@ -123,7 +126,7 @@ const s = pick(calendar, lang);
 </style>
 
 <main id="main">
-  <PageHead title={s.h1}><Fragment set:html={localizeLinks(s.lede, lang)} /></PageHead>
+  <PageHead title={s.h1}><Fragment set:html={s.lede} /></PageHead>
 
   <div class="wrap">
     <div class="tools">
@@ -158,13 +161,12 @@ const s = pick(calendar, lang);
           <div class="soon-n"><b id="soon-n"></b><span id="soon-l"></span></div>
           <div class="soon-what" id="soon-what"></div>
         </div>
+        <div class="subbox" id="subscribe"><Subscribe /></div>
+        <div class="dl"><wa-button appearance="outlined" id="ics" disabled><svg slot="start" class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>{s.ics}</wa-button><p class="note">{s.icsTitle}</p></div>
         <div class="win" id="after-win" hidden>
           <div class="bar"><span class="t">{s.afterThat}</span></div>
           <ol class="next" id="next"></ol>
         </div>
-        <wa-button variant="neutral" appearance="filled" href="webcal://birzeit.me/calendar/birzeit.ics" id="sub">{s.subscribe}</wa-button>
-        <wa-button appearance="outlined" id="ics" disabled>{s.ics}</wa-button>
-        <p class="note" set:html={s.subNote} />
         <wa-button appearance="outlined" size="s" class="seg" id="staff" aria-pressed="false">{s.staff}</wa-button>
         <p class="note" id="src"></p>
       </div>
@@ -176,10 +178,10 @@ const s = pick(calendar, lang);
 <script is:inline>
   (function () {
     // bzu-course-catalog reads Ritaj's public academic calendar every day and keeps every event in
-    // calendar.json: per academic year, each event's date (and end), kind, English title, Ritaj's Arabic
+    // calendar.json: per academic year, each event's date (and end), kind, English title, Ritaj's original
     // text, and the semester it belongs to
     var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
-    var T = I18N.s, AR = I18N.lang === 'ar';
+    var T = I18N.s;
     var KIND = T.kind;
     var GROUP = { holiday: 'holiday', deadline: 'deadline', exams: 'exams', term: 'exams', swap: 'swap', remote: 'swap' };
     var SEM = T.sem;
@@ -205,8 +207,8 @@ const s = pick(calendar, lang);
     }
     function semShort(term) { return term ? SEM[term.slice(-1)] : ''; }
     function kc(e) { return 'var(--k-' + (KIND[e.kind] === undefined ? 'other' : e.kind) + ')'; }
-    // Arabic pages show Ritaj's own Arabic for each date, English pages the English
-    function title(e) { return AR ? e.ar || e.title : e.title || e.ar; }
+    // The English title; Ritaj's original text only when a date has no English
+    function title(e) { return e.title || e.ar; }
 
     // ?show=holiday&term=1262 makes a view shareable
     function readUrl() {
@@ -390,7 +392,7 @@ const s = pick(calendar, lang);
       list.forEach(function (e, i) {
         out.push('BEGIN:VEVENT', 'UID:' + e.date + '-' + i + '-' + state.year.replace('/', '') + '@birzeit.me', 'DTSTAMP:' + stamp,
           'DTSTART;VALUE=DATE:' + ymd(e.date), 'DTEND;VALUE=DATE:' + ymd(e.end || e.date, 1),
-          'SUMMARY:' + text(title(e) + (e.expected ? ' (expected)' : '')), 'DESCRIPTION:' + text(e.ar), 'TRANSP:TRANSPARENT', 'END:VEVENT');
+          'SUMMARY:' + text(title(e) + (e.expected ? ' (expected)' : '')), 'TRANSP:TRANSPARENT', 'END:VEVENT');
       });
       out.push('END:VCALENDAR');
       var a = document.createElement('a');
@@ -457,6 +459,6 @@ const s = pick(calendar, lang);
   })();
 </script>
 <Fragment slot="footer">
-  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{pick(site, lang).catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{site.catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
 </Fragment>
 </Base>

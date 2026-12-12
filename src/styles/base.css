@@ -7,16 +7,6 @@ a { color: inherit }
 /* One curve for everything that moves; widgets.css's --spring follows it so nothing overshoots */
 :root { --ease: cubic-bezier(.22, 1, .36, 1); --ease-out: var(--ease); --spring: var(--ease) }
 :root { --g: clamp(20px, 4vw, 48px); --sans: 'Geist', ui-sans-serif, system-ui, sans-serif; --display: var(--sans); --mono: var(--sans); --code: 'Fragment Mono', ui-monospace, monospace }
-/* Arabic: Geist has no Arabic letters, so they come from IBM Plex Sans Arabic while codes, rooms and
-   times stay in Geist. --dir is 1 left to right and -1 right to left, for transforms that point one way */
-:root { --dir: 1 }
-[dir=rtl] { --dir: -1; --sans: 'Geist', 'IBM Plex Sans Arabic', ui-sans-serif, sans-serif }
-/* Letter-spacing pulls Arabic's joined letters apart */
-[lang=ar] body, [lang=ar] body * { letter-spacing: 0 !important }
-/* Arabic letters sit taller (dots, marks): give headings room between lines and a little more measure */
-html[lang=ar] :is(h1, h2, h3) { line-height: 1.3; max-width: none }
-/* Arrows that point along the reading direction (next, previous, go) turn round in Arabic */
-[dir=rtl] .ico.rtl-flip, [dir=rtl] .rtl-flip > svg, [dir=rtl] svg.rtl-flip { transform: scaleX(-1) }
 /* Neutral paper and near-black ink, Apple-like greys; green is the one accent (buttons, links, focus,
    what is right or on). --band is the soft grey of tiles and bands, --ok-soft a pale green wash */
 [data-theme=dark] {
@@ -113,23 +103,14 @@ button, input, select { font: inherit; color: inherit }
 /* Week: days are the rows, time runs across (schedules, timetable, the exported image) */
 .gantt { display: grid; grid-template-columns: 72px minmax(0, 1fr) }
 .hhead { position: relative; height: 36px; border-bottom: 1px solid var(--line) }
-.hhead span { position: absolute; top: 50%; transform: translate(calc(var(--dir) * -50%), -50%); font: 400 11px var(--mono); color: var(--mu) }
+.hhead span { position: absolute; top: 50%; transform: translate(-50%, -50%); font: 400 11px var(--mono); color: var(--mu) }
 .hhead span:first-child { transform: translate(0, -50%) }
-.hhead span:last-child { transform: translate(calc(var(--dir) * -100%), -50%) }
+.hhead span:last-child { transform: translate(-100%, -50%) }
 /* A narrow week labels every other hour so the times don't run together */
 .week { container-type: inline-size }
 @container (max-width: 760px) { .hhead span:nth-child(even) { display: none } }
 .dayl { height: 76px; display: flex; align-items: center; padding: 0 16px; overflow: hidden; white-space: nowrap; border-bottom: 1px solid var(--line); font: 500 12px var(--mono); color: var(--mu2) }
 .lane { position: relative; height: 76px; border-bottom: 1px solid var(--line); border-inline-start: 1px solid var(--line); background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: calc(100% / var(--hours, 9)) 100% }
-/* Right to left, the hours start at the right edge, so the hour lines are laid from there */
-[dir=rtl] .lane { background-position: right top }
-/* Arabic day names (الأربعاء) are longer than Sat–Thu */
-[dir=rtl] .gantt { grid-template-columns: 88px minmax(0, 1fr) }
-[dir=rtl] .dayl { padding: 0 12px }
-/* Names from Ritaj (course titles, instructors, rooms) are English: in Arabic pages each line takes the
-   direction of its own text, so a long English name is cut at its end ("Computer Design Lab…"), not its start.
-   A line that fits still sits on the right */
-[dir=rtl] :is([lang=en], .lab-lang, .spec dd, .blk, .what .ar, .item span, .item small, td.t, td.i, .course .name span, .hits li span, .combo-list b, .combo-list small, #jump-list b, #jump-list small, .lab-plat, .lab-name) { unicode-bidi: plaintext; text-align: right }
 .lane.free { background-color: var(--soft) }
 .gantt > :nth-last-child(-n+2) { border-bottom: 0 }
 .gantt > .status { grid-column: 1 / -1 }
@@ -178,7 +159,6 @@ wa-button.seg[aria-pressed=true]::part(button) { background: var(--soft); border
 .phead .lede { max-width: 60ch; margin: 16px 0 0; font-size: 18px; line-height: 1.55; color: var(--mu2); text-wrap: pretty }
 .phead .lede a { text-underline-offset: 3px }
 .pfacts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 0; min-height: 24px; margin: 16px 0 0; margin-inline-start: -24px; clip-path: inset(0 0 0 24px); font-size: 16px; line-height: 1.5 }
-[dir=rtl] .pfacts { clip-path: inset(0 24px 0 0) }
 .pfacts div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px}
 .pfacts div::after { content: '·'; order: 9; flex: none; width: 24px; margin-inline-end: -8px; text-align: center; color: var(--line2) }
 .pfacts dd { margin: 0; font-weight: 500; color: var(--i); white-space: nowrap }
