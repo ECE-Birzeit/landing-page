@@ -7,15 +7,14 @@
    table is the page's sections <table>, copied as it is shown (its swatches give the course colours). */
 (function () {
   var W = 2000, PAD = 48;
-  // Arabic pages (window.I18N from Base.astro) get Arabic day names and a mirrored image: the week runs
-  // from the right, like the page. X() and AL() turn a left-to-right position and alignment into the page's
-  var I = window.I18N, RTL = document.documentElement.dir === 'rtl';
+  // X(), AL() and box() place things left to right on the 2000px-wide image
+  var I = window.I18N;
   var DN = I ? I.s.days : { S: 'Sat', U: 'Sun', M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu' };
   var ALL_DAYS = ['S', 'U', 'M', 'T', 'W', 'R'].map(function (d) { return [d, DN[d]]; });
-  var FONT = "'Switzer', " + (RTL ? "'IBM Plex Sans Arabic', " : '') + "ui-sans-serif, system-ui, sans-serif";
-  function X(x) { return RTL ? W - x : x; }
-  function AL(a) { return RTL && a !== 'center' ? (a === 'left' ? 'right' : 'left') : a; }
-  function box(x, w) { return RTL ? W - x - w : x; }
+  var FONT = "'Switzer', ui-sans-serif, system-ui, sans-serif";
+  function X(x) { return x; }
+  function AL(a) { return a; }
+  function box(x) { return x; }
 
   function hhmm(m) { return (m < 600 ? '0' : '') + Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + m % 60; }
   function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -67,7 +66,7 @@
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var c = cv.getContext('2d');
-    c.direction = RTL ? 'rtl' : 'ltr';
+    c.direction = 'ltr';
     var bg = token('--p'), card = token('--card'), bar = token('--bar'), ink = token('--i'), mu = token('--mu'), mu2 = token('--mu2'), line = token('--line');
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     c.textBaseline = 'alphabetic';
@@ -208,7 +207,6 @@
     };
     // Wait for Switzer so the canvas doesn't fall back to the system font
     var fonts = ['600 42px', '400 21px', '700 22px', '500 21px'].map(function (f) { return document.fonts && document.fonts.load(f + ' Switzer'); });
-    if (RTL && document.fonts) fonts = fonts.concat(['400 21px', '500 24px', '600 42px'].map(function (f) { return document.fonts.load(f + " 'IBM Plex Sans Arabic'", 'ع'); }));
     if (document.fonts && document.fonts.load) Promise.all(fonts).then(go, go);
     else go();
   }

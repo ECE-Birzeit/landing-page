@@ -1,10 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { langOf, pick } from '../../i18n';
 import { labs } from '../../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(labs, lang);
+const s = labs;
 ---
 <Base title={s.title} description={s.description} path="/labs/" ogDescription={s.ogDescription} nav="labs" skip={{ href: "#grid", text: s.skip }} i18n={s.js}>
 <style is:global>
@@ -80,7 +78,7 @@ const s = pick(labs, lang);
       <div class="bar"><span class="r"><span id="count" aria-live="polite"></span><button type="button" id="clear" hidden>{s.clear}</button></span></div>
       <ul class="list" id="grid"><li class="status">{s.loading}</li></ul>
     </div>
-    <a class="invite" href="mailto:support@birzeit.me?subject=New%20lab%20manual"><Fragment set:html={s.invite} /> <svg aria-hidden="true" class="ico s rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg></a>
+    <a class="invite" href="mailto:support@birzeit.me?subject=New%20lab%20manual"><Fragment set:html={s.invite} /> <svg aria-hidden="true" class="ico s" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg></a>
   </div>
 </main>
 
@@ -200,7 +198,7 @@ const s = pick(labs, lang);
           (l.topics.length ? '<p class="topics">' + esc(l.topics.join(', ')) + '</p>' : '') + '</div>' +
           '<dl class="spec">' + spec.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
           '<div class="go">' +
-          (l.url ? '<wa-button class="open" variant="neutral" appearance="filled" size="s" href="' + esc(l.url) + '" target="_blank" rel="noopener" aria-label="' + esc(L('startLab', { code: l.code })) + '">' + T.start + ' <span slot="end" aria-hidden="true"><svg class="ico s rtl-flip" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg></span></wa-button>' : '') +
+          (l.url ? '<wa-button class="open" variant="neutral" appearance="filled" size="s" href="' + esc(l.url) + '" target="_blank" rel="noopener" aria-label="' + esc(L('startLab', { code: l.code })) + '">' + T.start + ' <span slot="end" aria-hidden="true"><svg class="ico s" viewBox="0 0 12 12"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5"/></svg></span></wa-button>' : '') +
           (l.pdf ? '<wa-button appearance="outlined" size="s" href="' + esc(l.pdf) + '" target="_blank" rel="noopener" aria-label="' + esc(L('pdfLabel', { code: l.code })) + '">PDF</wa-button>' : '') +
           (l.setup ? '<wa-button appearance="outlined" size="s" href="' + esc(l.setup) + '" target="_blank" rel="noopener" aria-label="' + esc(L('setupLabel', { code: l.code })) + '">' + T.setup + '</wa-button>' : '') +
           '</div></li>';

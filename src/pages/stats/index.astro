@@ -6,10 +6,8 @@
 // courses and the busiest rooms.
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { langOf, pick } from '../../i18n';
 import { stats } from '../../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(stats, lang);
+const s = stats;
 ---
 <Base title={s.title} description={s.description} path="/stats/" ogDescription={s.ogDescription} nav="stats" skip={{ href: "#dash", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
@@ -27,7 +25,6 @@ const s = pick(stats, lang);
   #body[hidden], .status[hidden] { display: none }
   .chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s var(--ease) }
   a:hover > .chev { transform: translateX(2px) }
-  [dir=rtl] .chev { transform: scaleX(-1) }
 
   /* Four numbers between two rules, no boxes */
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line) }

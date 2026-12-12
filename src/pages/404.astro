@@ -4,11 +4,9 @@
 // and a bare course code (/encs3310) to the course's week. Everything else gets the search, filled in with
 // the words of the address, and the four labs.
 import Base from '../layouts/Base.astro';
-import { langOf, pick } from '../i18n';
 import { notFound } from '../i18n/strings';
 import { labs } from '../lib/labs';
-const lang = langOf(Astro.url);
-const s = pick(notFound, lang);
+const s = notFound;
 const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
 ---
 <Base title={s.title} description={s.description} path="/404.html" i18n={{ findFor: s.findFor }}>
@@ -38,7 +36,7 @@ const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path 
     <h2>{s.labsH}</h2>
     <ul class="nf-labs">
       {labs.map((l) => (
-        <li><a href={l.url} data-lab={l.id}><span class="code" lang="en">{l.code}</span><span class="name" lang="en">{l.name}</span><Fragment set:html={chevron} /></a></li>
+        <li><a href={l.url} data-lab={l.id}><span class="txt"><span class="code" lang="en">{l.code}</span><span class="name" lang="en">{l.name}</span></span><Fragment set:html={chevron} /></a></li>
       ))}
     </ul>
     <p class="home"><a href="/">{s.home}</a></p>
@@ -55,14 +53,17 @@ const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path 
   .nf .find svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round }
   .nf .find-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .nf h2 { margin: 48px 0 12px; font-size: 15px; font-weight: 500; color: var(--mu); text-align: start }
-  .nf-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; text-align: start }
-  .nf-labs a { display: flex; align-items: baseline; gap: 10px; min-height: 52px; padding: 14px 16px; border-radius: 14px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
+  /* Every card the same height, the code over the name, so a long name doesn't push its row out of line */
+  .nf-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; text-align: start }
+  .nf-labs li { display: flex }
+  .nf-labs a { flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
   .nf-labs a:hover { background: var(--soft) }
-  .nf-labs .code { flex: none; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--a, var(--mu)) 80%, var(--i)) }
-  .nf-labs .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500 }
-  .nf-labs .chev { flex: none; align-self: center; width: 12px; height: 12px; fill: none; stroke: var(--mu); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+  .nf-labs .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+  .nf-labs .code { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--a, var(--mu)) 80%, var(--i)) }
+  .nf-labs .name { font-size: 16px; font-weight: 500; line-height: 1.3 }
+  .nf-labs .chev { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--mu); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
   .nf .home { margin: 32px 0 0; font-size: 15px }
-  .nf .home a { color: var(--green); font-weight: 500; text-decoration: none }
+  .nf .home a { color: var(--ok); font-weight: 500; text-decoration: none }
   .nf .home a:hover { text-decoration: underline; text-underline-offset: 3px }
   @media (max-width: 560px) {
     .nf-labs { grid-template-columns: minmax(0, 1fr) }
@@ -75,7 +76,7 @@ const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path 
     // The words of the address ("/encs4110-schedule" -> "encs4110 schedule"), to fill in the search
     var q = '';
     try { q = decodeURIComponent(location.pathname); } catch (e) { q = location.pathname; }
-    q = q.replace(/\.html?$/i, '').replace(/\b(index|s|room|course|instructor)\b/gi, ' ').replace(/[\/_\-.+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    q = q.replace(/\.html?$/i, '').replace(/\b(index|s|rooms?|courses?|instructors?|schedules?|timetable|page|labs?)\b/gi, ' ').replace(/[\/_\-.+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     // Search needs every word to match, so a course code or room in the address ("encs4110", "masri207")
     // goes in on its own
     var code = q.split(' ').filter(function (w) { return /[a-z]/i.test(w) && /\d/.test(w); })[0];

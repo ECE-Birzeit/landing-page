@@ -8,7 +8,7 @@ type Ev = { date: string; end?: string; kind: string; title?: string; ar?: strin
 
 const SRC = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json';
 
-// iCalendar text: escape \ ; , and newlines, and fold lines at 75 bytes (Arabic is 2 bytes a letter)
+// iCalendar text: escape \ ; , and newlines, and fold lines at 75 bytes
 const text = (s: string) => s.replace(/[\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n');
 function fold(line: string): string {
   const out: string[] = [];
@@ -49,7 +49,6 @@ export async function GET() {
         'BEGIN:VEVENT', `UID:${uid}@birzeit.me`, `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${ymd(e.end || e.date, 1)}`,
         'SUMMARY:' + text(title + (e.expected ? ' (expected)' : '')),
-        ...(e.ar ? ['DESCRIPTION:' + text(e.ar)] : []),
         'CATEGORIES:' + text(e.kind), 'TRANSP:TRANSPARENT', 'END:VEVENT'
       );
       n++;

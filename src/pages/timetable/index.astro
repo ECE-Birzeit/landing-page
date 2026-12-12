@@ -1,10 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { langOf, pick, localizeLinks } from '../../i18n';
 import { timetable, site, common } from '../../i18n/strings';
-const lang = langOf(Astro.url);
-const s = pick(timetable, lang);
+const s = timetable;
 ---
 <Base title={s.title} description={s.description} path="/timetable/" ogDescription={s.ogDescription} nav="timetable" skip={{ href: "#out", text: s.skip }} i18n={s.js}>
 <Fragment slot="head">
@@ -134,7 +132,7 @@ const s = pick(timetable, lang);
 </style>
 
 <main id="main" data-anim="all">
-  <PageHead title={s.h1}><Fragment set:html={localizeLinks(s.lede, lang)} /></PageHead>
+  <PageHead title={s.h1}><Fragment set:html={s.lede} /></PageHead>
 
   <div class="wrap">
     <div class="cols">
@@ -175,11 +173,11 @@ const s = pick(timetable, lang);
       <div class="out" id="out">
         <div class="pager">
           <span class="count" id="count" aria-live="polite"></span>
-          <wa-button appearance="outlined" size="s" id="prev" aria-label={s.prevLabel}><svg slot="start" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>{s.prev}</wa-button>
-          <wa-button appearance="outlined" size="s" id="next" aria-label={s.nextLabel}>{s.next}<svg slot="end" class="ico s rtl-flip" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></wa-button>
+          <wa-button appearance="outlined" size="s" id="prev" aria-label={s.prevLabel}><svg slot="start" class="ico s" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>{s.prev}</wa-button>
+          <wa-button appearance="outlined" size="s" id="next" aria-label={s.nextLabel}>{s.next}<svg slot="end" class="ico s" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></wa-button>
           <div class="acts">
           <wa-button appearance="outlined" size="s" id="ics">{s.ics}</wa-button>
-          <wa-button appearance="outlined" size="s" id="share">{pick(common, lang).copyLink}</wa-button>
+          <wa-button appearance="outlined" size="s" id="share">{common.copyLink}</wa-button>
           <wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button>
           <wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button>
           </div>
@@ -223,7 +221,7 @@ const s = pick(timetable, lang);
     // Live data from bzu-course-catalog, scraped daily from Ritaj (the same files the schedules page reads)
     var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
     // Words from src/i18n/strings.ts (common and timetable.js), in the page's language
-    var T = I18N.s, LOC = I18N.locale, RTL = document.documentElement.dir === 'rtl';
+    var T = I18N.s, LOC = I18N.locale;
     var ALL_DAYS = ['S', 'U', 'M', 'T', 'W', 'R'].map(function (d) { return [d, T.days[d]]; });
     var ORDER = 'SUMTWR';
     var TYPE_ID = { Lecture: 'L', Lab: 'B', Discussion: 'D' };
@@ -486,7 +484,7 @@ const s = pick(timetable, lang);
           if (all) pairs.push('<b>' + esc(groups[a].code) + '</b>' + T.and + '<b>' + esc(groups[b].code) + '</b>');
         }
         return { list: [], capped: false, why: pairs.length
-          ? L('pairsOverlap', { pairs: pairs.join(RTL ? '؛ ' : '; ') })
+          ? L('pairsOverlap', { pairs: pairs.join('; ') })
           : T.cantFit };
       }
 
@@ -752,8 +750,7 @@ const s = pick(timetable, lang);
     $('next').addEventListener('click', function () { step(1); });
     document.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-      // The arrow that points at Next: right in English, left in Arabic
-      if (e.key === 'ArrowLeft') step(RTL ? 1 : -1); else if (e.key === 'ArrowRight') step(RTL ? -1 : 1);
+      if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
     });
     $('days').addEventListener('click', function (e) { var b = e.target.closest('.dtab'); if (b) { state.day = b.dataset.day; draw('theme'); } });
 
@@ -832,6 +829,6 @@ const s = pick(timetable, lang);
   })();
 </script>
 <Fragment slot="footer">
-  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{pick(site, lang).catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{site.catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
 </Fragment>
 </Base>

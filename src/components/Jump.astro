@@ -2,9 +2,8 @@
 // Jump (⌘K / Ctrl+K, or /): one box that finds any page, lab, course, instructor or room and goes
 // there. Pages and labs are there at once; courses, instructors and rooms come from the same
 // bzu-course-catalog file the schedules use, loaded the first time the box opens.
-import { langOf, pick } from '../i18n';
 import { common } from '../i18n/strings';
-const t = pick(common.jump, langOf(Astro.url));
+const t = common.jump;
 ---
 <button type="button" class="jump-btn" id="jump-open" aria-label={t.search} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
   <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
@@ -68,12 +67,11 @@ const t = pick(common.jump, langOf(Astro.url));
   const RECENT = 'ece-jump-recent';
   const KIND_ORDER = { Page: 0, Lab: 1, Course: 2, Instructor: 3, Room: 4 };
   type Item = { kind: string; title: string; sub: string; url: string; alt?: string; external?: boolean; hay: string; t: string };
-  // Strings from strings.ts (common.jump, set by Base.astro); site links get /ar/ in front on Arabic pages
+  // Strings from strings.ts (common.jump, set by Base.astro)
   const I18N = (window as any).I18N, J = I18N.s.jump;
   const plural = (forms: Record<string, string>, n: number) => (forms[I18N.pr.select(n)] || forms.other).replace('{n}', n.toLocaleString(I18N.locale));
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, x) => v[x] ?? m);
-  const P = I18N.lang === 'ar' ? '/ar' : '';
-  const local = (u: string) => (u.startsWith('/') && !u.startsWith('//') ? P + u : u);
+  const local = (u: string) => u;
 
   const $ = (id: string) => document.getElementById(id)!;
   const dialog = $('jump') as HTMLElement & { open: boolean };
@@ -175,7 +173,7 @@ const t = pick(common.jump, langOf(Astro.url));
     mark();
   }
   function row(it: Item, i: number) {
-    const go = it.external ? J.goOpen + (I18N.lang === 'ar' ? '' : ' ↗') : it.kind === 'Page' ? J.goPage : J.goSchedule;
+    const go = it.external ? J.goOpen + ' ↗' : it.kind === 'Page' ? J.goPage : J.goSchedule;
     return '<li role="option" id="jump-' + i + '" data-i="' + i + '" aria-selected="' + (i === at) + '"><b>' + esc(it.title) + '</b><span class="go">' + (J.kind[it.kind] || it.kind) + ' · ' + go + '</span><small>' + esc(it.sub) + '</small></li>';
   }
   function mark() {
