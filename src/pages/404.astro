@@ -1,0 +1,93 @@
+---
+// The 404 page. GitHub Pages serves dist/404.html for any address the site doesn't have, at that address.
+// Before it shows, a few old or guessable addresses move on by themselves: /encs4110/... to that lab's site,
+// and a bare course code (/encs3310) to the course's week. Everything else gets the search, filled in with
+// the words of the address, and the four labs.
+import Base from '../layouts/Base.astro';
+import { langOf, pick } from '../i18n';
+import { notFound } from '../i18n/strings';
+import { labs } from '../lib/labs';
+const lang = langOf(Astro.url);
+const s = pick(notFound, lang);
+const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
+---
+<Base title={s.title} description={s.description} path="/404.html" i18n={{ findFor: s.findFor }}>
+<Fragment slot="head">
+  <meta name="robots" content="noindex">
+  <script is:inline set:html={`(function () {
+    var parts = location.pathname.split('/').filter(Boolean), first = (parts[0] || '').toLowerCase();
+    var LABS = ${JSON.stringify(labs.map((l) => l.id))}, ECE = { ENCS: 1, ENEE: 1, MSCE: 1 };
+    if (LABS.indexOf(first) !== -1) {
+      location.replace('https://' + first + '.birzeit.me/' + parts.slice(1).join('/') + (/\\/$/.test(location.pathname) && parts.length > 1 ? '/' : '') + location.search + location.hash);
+    } else if (parts.length === 1 && /^[a-z]{4}\\d{4}$/i.test(first)) {
+      var code = first.toUpperCase();
+      location.replace('/schedules/?' + (ECE[code.slice(0, 4)] ? '' : 'dept=all&') + 'view=course&q=' + code);
+    }
+  })();`} />
+</Fragment>
+
+<main class="nf">
+  <section class="wrap">
+    <h1>{s.h1}</h1>
+    <p class="sub">{s.sub}</p>
+    <button type="button" class="find" id="find" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="find-text" id="find-text">{s.find}</span>
+      <kbd aria-hidden="true">⌘K</kbd>
+    </button>
+    <h2>{s.labsH}</h2>
+    <ul class="nf-labs">
+      {labs.map((l) => (
+        <li><a href={l.url} data-lab={l.id}><span class="code" lang="en">{l.code}</span><span class="name" lang="en">{l.name}</span><Fragment set:html={chevron} /></a></li>
+      ))}
+    </ul>
+    <p class="home"><a href="/">{s.home}</a></p>
+  </section>
+</main>
+
+<style is:global>
+  .nf .wrap { max-width: 720px; padding-block: clamp(56px, 9vw, 112px) 96px; text-align: center }
+  .nf h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05 }
+  .nf .sub { max-width: 40ch; margin: 16px auto 0; font-size: 18px; line-height: 1.45; color: var(--mu); text-wrap: balance }
+  .nf .find { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 600px; height: 56px; margin: 32px auto 0; padding-block: 0; padding-inline: 18px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--mu); font: 400 16px var(--sans); text-align: start; cursor: text; transition: border-color .2s var(--ease) }
+  .nf .find:hover { border-color: var(--line2) }
+  .nf .find.filled { color: var(--i) }
+  .nf .find svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round }
+  .nf .find-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .nf h2 { margin: 48px 0 12px; font-size: 15px; font-weight: 500; color: var(--mu); text-align: start }
+  .nf-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; text-align: start }
+  .nf-labs a { display: flex; align-items: baseline; gap: 10px; min-height: 52px; padding: 14px 16px; border-radius: 14px; background: var(--band); color: var(--i); text-decoration: none; transition: background-color .2s var(--ease) }
+  .nf-labs a:hover { background: var(--soft) }
+  .nf-labs .code { flex: none; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--a, var(--mu)) 80%, var(--i)) }
+  .nf-labs .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500 }
+  .nf-labs .chev { flex: none; align-self: center; width: 12px; height: 12px; fill: none; stroke: var(--mu); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+  .nf .home { margin: 32px 0 0; font-size: 15px }
+  .nf .home a { color: var(--green); font-weight: 500; text-decoration: none }
+  .nf .home a:hover { text-decoration: underline; text-underline-offset: 3px }
+  @media (max-width: 560px) {
+    .nf-labs { grid-template-columns: minmax(0, 1fr) }
+    .nf .find kbd { display: none }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    // The words of the address ("/encs4110-schedule" -> "encs4110 schedule"), to fill in the search
+    var q = '';
+    try { q = decodeURIComponent(location.pathname); } catch (e) { q = location.pathname; }
+    q = q.replace(/\.html?$/i, '').replace(/\b(index|s|room|course|instructor)\b/gi, ' ').replace(/[\/_\-.+]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    // Search needs every word to match, so a course code or room in the address ("encs4110", "masri207")
+    // goes in on its own
+    var code = q.split(' ').filter(function (w) { return /[a-z]/i.test(w) && /\d/.test(w); })[0];
+    if (code) q = code;
+    var find = document.getElementById('find');
+    if (q) { document.getElementById('find-text').textContent = L('findFor', { q: q }); find.classList.add('filled'); }
+    find.addEventListener('click', function () {
+      var b = document.getElementById('jump-open'); if (!b) return;
+      b.click();
+      if (!q) return;
+      setTimeout(function () { var i = document.getElementById('jump-q'); if (!i) return; i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }, 60);
+    });
+  })();
+</script>
+</Base>

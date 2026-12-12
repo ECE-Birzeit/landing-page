@@ -162,7 +162,9 @@ const s = pick(calendar, lang);
           <div class="bar"><span class="t">{s.afterThat}</span></div>
           <ol class="next" id="next"></ol>
         </div>
+        <wa-button variant="neutral" appearance="filled" href="webcal://birzeit.me/calendar/birzeit.ics" id="sub">{s.subscribe}</wa-button>
         <wa-button appearance="outlined" id="ics" disabled>{s.ics}</wa-button>
+        <p class="note" set:html={s.subNote} />
         <wa-button appearance="outlined" size="s" class="seg" id="staff" aria-pressed="false">{s.staff}</wa-button>
         <p class="note" id="src"></p>
       </div>
