@@ -1,0 +1,247 @@
+---
+// Free rooms: every room on campus with no class booked in Ritaj at a time the student picks, grouped by
+// building, the buildings where ECE teaches first. Read in the browser from the same daily catalogue as
+// Schedules, with the academic calendar for days off and make-up days ("classes follow the Thursday
+// timetable"), so Today shows the timetable that really runs today.
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { rooms, site } from '../../i18n/strings';
+import { buildings } from '../../lib/buildings';
+const s = rooms;
+const caret = '<svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5"/></svg>';
+---
+<Base title={s.title} description={s.description} path="/rooms/" ogDescription={s.ogDescription} nav="rooms" skip={{ href: "#results", text: s.skip }} i18n={s.js}>
+<Fragment slot="head">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+</Fragment>
+<style is:global>
+  main > .wrap { display: flex; flex-direction: column; gap: 20px; padding-top: 28px; padding-bottom: 72px }
+  main > .wrap > * { min-width: 0 }
+
+  /* The teaching days as toggles (Sat–Thu, minus any day with no classes); Today carries a small label */
+  .rdays { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px }
+  .rdays .dtab small { min-height: 14px }
+
+  /* From, for and building: native selects in a bordered box, like the pickers on Schedules */
+  .rtools { display: grid; grid-template-columns: 160px 180px minmax(0, 320px); gap: 12px }
+  .rpick { position: relative; display: block; height: 48px; border: 1px solid var(--line2); border-radius: 10px; background: var(--card); cursor: pointer }
+  .rpick:hover, .rpick:focus-within { border-color: var(--i) }
+  .rpick span { position: absolute; top: 7px; inset-inline-start: 14px; font: 400 11px var(--mono); color: var(--mu); pointer-events: none }
+  .rpick select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 16px 34px 0 14px; border: 0; border-radius: inherit; outline: 0; background: transparent; color: var(--i); font: 500 15px var(--sans); appearance: none; -webkit-appearance: none; cursor: pointer }
+  .rpick select option { background: var(--card); color: var(--i) }
+  .rpick svg { position: absolute; top: 50%; inset-inline-end: 14px; width: 10px; height: 10px; transform: translateY(-50%); fill: none; stroke: var(--mu); stroke-width: 1.4; pointer-events: none }
+  @media (max-width: 720px) { .rtools { grid-template-columns: 1fr 1fr } .rtools .rb { grid-column: 1 / -1 } }
+
+  /* What today is, when it isn't a plain teaching day */
+  .rnote { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--band); font-size: 14px; line-height: 1.5; color: var(--mu2) }
+
+  /* One window per building, its free rooms as small tiles */
+  .rres { display: flex; flex-direction: column; gap: 16px }
+  .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 8px; margin: 0; padding: 12px; list-style: none }
+  .room { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--i); text-decoration: none; transition: border-color .15s var(--ease) }
+  .room:hover { border-color: var(--i) }
+  .room:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px }
+  .room b { font: 600 15px var(--sans) }
+  .room span { font-size: 13px; color: var(--ok) }
+  .room small { font: 400 12px var(--mono); color: var(--mu) }
+  .rnone { padding: 14px 16px; font-size: 14px; color: var(--mu) }
+</style>
+
+<main id="main">
+  <PageHead title={s.h1}>{s.lede}</PageHead>
+
+  <div class="wrap">
+    <div class="rdays" id="rdays" role="group" aria-label={s.day}></div>
+    <div class="rtools">
+      <label class="rpick"><span>{s.from}</span><select id="from"></select><Fragment set:html={caret} /></label>
+      <label class="rpick"><span>{s.for}</span><select id="dur"></select><Fragment set:html={caret} /></label>
+      <label class="rpick rb"><span>{s.building}</span><select id="bld"><option value="all">{s.allBuildings}</option></select><Fragment set:html={caret} /></label>
+    </div>
+    <p class="rnote" id="note" hidden></p>
+    <div class="rres" id="results" aria-live="polite"><div class="win"><div class="status">{s.js.loading}</div></div></div>
+    <span class="kicker" id="updated"></span>
+  </div>
+</main>
+
+<script type="application/json" id="buildings" set:html={JSON.stringify(buildings)}></script>
+<script is:inline>
+  (function () {
+    var T = I18N.s, LOC = I18N.locale;
+    var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
+    var $ = function (id) { return document.getElementById(id); };
+    var WEEK = 'SUMTWR', DAYS = WEEK, ECE = { ENCS: 1, ENEE: 1, MSCE: 1 };
+    var LONG = { Saturday: 'S', Sunday: 'U', Monday: 'M', Tuesday: 'T', Wednesday: 'W', Thursday: 'R' };
+    var END = 22 * 60; // the last classes end at 22:00
+    function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function mins(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+    function hhmm(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+    function shortDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); }
+    function longDay(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+    // Buildings by the code their rooms start with; Ritaj spells a few codes two ways
+    var BNAME = {}, BKEY = {};
+    var bkey = function (x) { return x.toLowerCase().replace(/[.\-\s]/g, ''); };
+    JSON.parse($('buildings').textContent).forEach(function (b) { BNAME[b[0]] = b[1]; BKEY[bkey(b[0])] = b[0]; if (b[2]) BKEY[bkey(b[2])] = b[0]; });
+    function building(room) { var m = room.match(/^[A-Za-z.\-]+/); return (m && BKEY[bkey(m[0])]) || 'Other'; }
+
+    // Birzeit's clock, whatever the visitor's says
+    function clock() {
+      var p = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Hebron', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return { day: { Sat: 'S', Sun: 'U', Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'R', Fri: 'F' }[p.weekday], min: +p.hour * 60 + +p.minute, date: p.year + '-' + p.month + '-' + p.day };
+    }
+
+    // byRoom: room -> its meetings ({day, s, e, code}); order: buildings, most ECE classes first
+    var byRoom = {}, order = [], today = null, state = {}, timer = null;
+
+    // What timetable runs today: a day off runs none, a make-up day another weekday's
+    function todayInfo(cal, cur, sem) {
+      var c = clock(), info = { date: c.date, min: c.min, key: c.day === 'F' ? null : c.day, note: '' };
+      var evs = [];
+      Object.keys(cal.years || {}).forEach(function (y) { evs = evs.concat(cal.years[y].events || cal.years[y]); });
+      evs.forEach(function (e) {
+        if (!e || !e.date) return;
+        var inRange = e.date <= c.date && (e.end || e.date) >= c.date;
+        if (!inRange) return;
+        if (e.kind === 'holiday') { info.off = e.title; info.offEnd = e.end || e.date; }
+        if (e.kind === 'swap') { var m = /follow the (\w+) timetable/i.exec(e.title || ''); if (m && LONG[m[1]]) info.key = LONG[m[1]]; }
+      });
+      // note: only under Today's tab; always: under every tab (a break, or no teaching this time of year)
+      if (cur && cur.teaching_ends && c.date > cur.teaching_ends) info.always = L('ended', { sem: sem });
+      else if (cur && cur.teaching_starts && c.date < cur.teaching_starts) info.always = L('notYet', { date: longDay(cur.teaching_starts) });
+      else if (info.off && info.offEnd > c.date) info.always = L('offUntil', { date: shortDay(info.offEnd), title: info.off });
+      else if (info.off && info.key) info.note = L('dayOff', { title: info.off, day: T.daysLong[info.key] });
+      else if (info.key && info.key !== c.day) info.note = L('swap', { day: T.daysLong[info.key] });
+      return info;
+    }
+
+    // The URL keeps the choice, so a link opens the same search: ?day=M&from=11:00&for=60&b=Masri
+    function readUrl() {
+      var q = new URLSearchParams(location.search);
+      var day = q.get('day'), from = q.get('from'), dur = q.get('for');
+      if (day && DAYS.indexOf(day) !== -1) state.day = day;
+      if (from && /^\d\d:\d\d$/.test(from)) state.from = mins(from);
+      if (dur && (dur === 'rest' || T.durs[dur])) state.dur = dur;
+      if (q.get('b')) state.bld = q.get('b');
+    }
+    function writeUrl() {
+      var q = new URLSearchParams();
+      if (state.day !== today.key) q.set('day', state.day);
+      if (state.from !== 'now') q.set('from', hhmm(state.from));
+      if (state.dur !== '60') q.set('for', state.dur);
+      if (state.bld !== 'all') q.set('b', state.bld);
+      var s = q.toString();
+      history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+    }
+
+    function nextDay(k) {
+      var i = WEEK.indexOf(k || 'R');
+      for (var j = 1; j <= 7; j++) { var x = WEEK[(i + j) % WEEK.length]; if (DAYS.indexOf(x) !== -1) return x; }
+      return DAYS[0];
+    }
+    function isToday() { return state.day === today.key; }
+    function fromMin() { return state.from === 'now' ? today.min : state.from; }
+    function toMin() { return state.dur === 'rest' ? END : Math.min(END, fromMin() + +state.dur); }
+
+    function drawControls() {
+      $('rdays').innerHTML = DAYS.split('').map(function (d) {
+        return '<button type="button" class="dtab" data-day="' + d + '" aria-pressed="' + (d === state.day) + '">' + esc(T.days[d]) + '<small>' + (d === today.key ? esc(T.today) : '') + '</small></button>';
+      }).join('');
+      var opts = '';
+      if (isToday() && today.min >= 7 * 60 && today.min < END) opts += '<option value="now">' + esc(T.now) + ' · ' + hhmm(today.min) + '</option>';
+      for (var m = 7 * 60; m < END; m += 30) opts += '<option value="' + m + '">' + hhmm(m) + '</option>';
+      $('from').innerHTML = opts;
+      $('from').value = String(state.from);
+      $('dur').innerHTML = ['30', '60', '90', '120', '180', 'rest'].map(function (d) { return '<option value="' + d + '">' + esc(T.durs[d]) + '</option>'; }).join('');
+      $('dur').value = state.dur;
+    }
+
+    function render() {
+      var a = fromMin(), b = toMin(), total = 0, free = 0, html = '';
+      var groups = state.bld === 'all' ? order : [state.bld];
+      groups.forEach(function (g) {
+        var list = Object.keys(byRoom).filter(function (r) { return building(r) === g; }).sort(function (x, y) { return x.localeCompare(y, 'en', { numeric: true }); });
+        var tiles = [];
+        list.forEach(function (r) {
+          var day = byRoom[r].filter(function (m) { return m.day === state.day; });
+          if (day.some(function (m) { return m.s < b && m.e > a; })) return;
+          var next = day.filter(function (m) { return m.s >= b; }).sort(function (x, y) { return x.s - y.s; })[0];
+          tiles.push('<li><a class="room" href="/schedules/?view=room&amp;q=' + encodeURIComponent(r) + '"><b>' + esc(r) + '</b>' +
+            (next ? '<span>' + esc(L('until', { t: hhmm(next.s) })) + '</span><small>' + esc(L('then', { code: next.code })) + '</small>' : '<span>' + esc(T.rest) + '</span>') + '</a></li>');
+        });
+        total += list.length; free += tiles.length;
+        if (!list.length) return;
+        html += '<section class="win"><div class="bar"><span class="t">' + esc(g === 'Other' ? T.otherRooms : BNAME[g] || g) + '</span><span class="r">' + esc(L('freeOf', { n: tiles.length, m: list.length })) + '</span></div>' +
+          (tiles.length ? '<ul class="rgrid">' + tiles.join('') + '</ul>' : '<div class="rnone">' + esc(T.noneHere) + '</div>') + '</section>';
+      });
+      if (!free && state.bld === 'all') html = '<div class="win"><div class="status">' + esc(T.noneAll) + '</div></div>';
+      $('results').innerHTML = html;
+      $('pfacts').innerHTML = [[state.sem, T.factSem], [free.toLocaleString(LOC), T.factFree + ' · ' + L('summary', { day: T.days[state.day], a: hhmm(a), b: hhmm(b) })], [total.toLocaleString(LOC), T.factRooms]]
+        .map(function (p) { return '<div><dt>' + esc(p[1]) + '</dt><dd>' + esc(p[0]) + '</dd></div>'; }).join('');
+      var note = today.always || (isToday() ? today.note : '');
+      $('note').textContent = note; $('note').hidden = !note;
+      writeUrl();
+    }
+
+    // While Now is picked, the list moves with the clock
+    function tick() {
+      var c = clock();
+      if (c.date !== today.date) return location.reload();
+      today.min = c.min;
+      if (state.from === 'now') { drawControls(); render(); }
+    }
+
+    $('rdays').addEventListener('click', function (e) {
+      var t = e.target.closest('.dtab'); if (!t) return;
+      state.day = t.dataset.day;
+      if (state.from === 'now' && !isToday()) state.from = Math.max(8 * 60, Math.min(END - 30, Math.floor(today.min / 30) * 30));
+      drawControls(); render();
+    });
+    $('from').addEventListener('change', function () { state.from = this.value === 'now' ? 'now' : +this.value; render(); });
+    $('dur').addEventListener('change', function () { state.dur = this.value; render(); });
+    $('bld').addEventListener('change', function () { state.bld = this.value; render(); });
+
+    fetch(DATA + 'index.json').then(function (r) { return r.json(); }).then(function (idx) {
+      var cur = idx.current, term = cur && cur.term || (idx.published_terms || Object.keys(idx.terms)).sort().reverse()[0];
+      return Promise.all([fetch(DATA + term + '.json').then(function (r) { return r.json(); }), fetch(DATA + 'calendar.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }), idx, cur]);
+    }).then(function (got) {
+      var d = got[0], idx = got[2], ece = {}, taught = {};
+      d.courses.forEach(function (c) {
+        c.sections.forEach(function (sec) {
+          sec.meetings.forEach(function (m) {
+            if (!m.room || !m.start || !m.end || WEEK.indexOf(m.day) === -1) return;
+            taught[m.day] = 1;
+            (byRoom[m.room] = byRoom[m.room] || []).push({ day: m.day, s: mins(m.start), e: mins(m.end), code: c.code });
+            if (ECE[c.prefix]) { var g = building(m.room); ece[g] = (ece[g] || 0) + 1; }
+          });
+        });
+      });
+      DAYS = WEEK.split('').filter(function (x) { return taught[x]; }).join('');
+      $('rdays').style.setProperty('--n', DAYS.length);
+      var seen = {};
+      Object.keys(byRoom).forEach(function (r) { seen[building(r)] = 1; });
+      order = Object.keys(seen).sort(function (x, y) {
+        return (x === 'Other') - (y === 'Other') || (ece[y] || 0) - (ece[x] || 0) || (BNAME[x] || x).localeCompare(BNAME[y] || y);
+      });
+      $('bld').innerHTML += order.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g === 'Other' ? T.otherRooms : BNAME[g] || g) + '</option>'; }).join('');
+      state.sem = d.name;
+      today = todayInfo(got[1], got[3], d.name);
+      // The day opens on today, or the next teaching day once today's classes are over (or today has none)
+      var first = DAYS.indexOf(today.key) !== -1 && today.min < END - 30 ? today.key : nextDay(today.key);
+      state = { sem: d.name, day: first, from: first === today.key && today.min >= 7 * 60 ? 'now' : 8 * 60, dur: '60', bld: 'all' };
+      readUrl();
+      if (state.from === 'now' && !isToday()) state.from = 8 * 60;
+      if (order.indexOf(state.bld) === -1) state.bld = 'all';
+      $('bld').value = state.bld;
+      var c = (idx.checked_at || d.updated_at).slice(0, 10);
+      $('updated').textContent = L('checked', { date: longDay(c) });
+      drawControls(); render();
+      timer = setInterval(tick, 60000);
+    }).catch(function () { $('results').innerHTML = '<div class="win"><div class="status">' + esc(T.loadFail) + '</div></div>'; });
+  })();
+</script>
+<Fragment slot="footer">
+  <a href="https://github.com/mabushelbaia/bzu-course-catalog" target="_blank" rel="noopener">{site.catalogLink}<svg class="ext" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 7l4-4M3.5 3H7v3.5"/></svg></a>
+</Fragment>
+</Base>

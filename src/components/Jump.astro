@@ -40,7 +40,9 @@ const t = common.jump;
   }
 
   /* The box */
-  #jump { --width: min(640px, calc(100vw - 32px)); --spacing: 0 }
+  /* The dialog draws in the top layer; its element sits in the header's button row, so keep it out of that
+     row's layout, or opening it adds a gap there and the nav shifts */
+  #jump { position: absolute; --width: min(640px, calc(100vw - 32px)); --spacing: 0 }
   #jump::part(dialog) { margin-block-start: min(12vh, 120px); border: 1px solid var(--line2); border-radius: 16px; background: var(--card); box-shadow: 0 24px 64px -24px rgba(0, 0, 0, .45) }
   #jump::part(body) { padding: 0 }
   .jump-field { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line) }
@@ -89,7 +91,7 @@ const t = common.jump;
   const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
   // Links are kept without the /ar/ (so a recent choice works in either language) and get it on the way out
-  const items: Item[] = ['/', '/labs/', '/schedules/', '/timetable/', '/calendar/', '/stats/'].map((u, i) => make('Page', J.pages[i][0], J.pages[i][1], u));
+  const items: Item[] = ['/', '/labs/', '/schedules/', '/timetable/', '/calendar/', '/stats/', '/rooms/'].map((u, i) => make('Page', J.pages[i][0], J.pages[i][1], u));
   let loading: Promise<void> | null = null;
   let shown: Item[] = [];
   let at = 0;

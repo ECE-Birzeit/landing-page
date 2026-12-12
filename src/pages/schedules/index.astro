@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import { schedules, site, common } from '../../i18n/strings';
+import { buildings } from '../../lib/buildings';
 const s = schedules;
 ---
 <Base title={s.title} description={s.description} path="/schedules/" ogDescription={s.ogDescription} nav="schedules" skip={{ href: "#week", text: s.skip }} i18n={s.js}>
@@ -163,6 +164,7 @@ const s = schedules;
 
 
 <script is:inline src="/assets/export.js"></script>
+<script type="application/json" id="buildings" set:html={JSON.stringify(buildings)}></script>
 <script is:inline>
   (function () {
     var root = document.documentElement;
@@ -190,20 +192,7 @@ const s = schedules;
     // one shown; tree: departments.json, read once; seq: the newest semester load
     var idx = null, home = '', tree = null, seq = 0;
     // Birzeit's buildings by the code rooms start with ("Masri109"); Ritaj spells a few codes differently
-    var BUILDINGS = [
-      ['A.Shaheen', 'Azeez Shaheen Building, Faculty of Arts'], ['Aggad', 'Omar Aggad Engineering Building'],
-      ['Al.Juraysi', 'Abdul Rahman Al-Juraysi Building, Faculty of Business and Economics', 'Al-Juraysi'], ['Alghanim', 'Yusuf Ahmad Alghanim Library'],
-      ['Alsadik', 'Riad Tawfik Al-Sadik Building, Faculty of Law and Public Administration'], ['Aweidah', 'Samir Aweidah Fine Arts, Music & Design Building'],
-      ['Bahrain', "Kingdom of Bahrain Building for Women's Studies"], ['Bamieh', 'Mohammad Omran Bamieh Building, Faculty of Education'],
-      ['Darwazah', 'Samih Darwazah Institute for Pharmaceutical Industries'], ['EL-haj', 'Ali El-Haj Stadium'],
-      ['GYM', 'Physical Education Building'], ['IOL', 'Institute of Law Building'], ['Khoury', 'Said Khoury Building for Development Studies'],
-      ['KNH', 'Kamal Naser Hall'], ['Maktoum', 'Sheikh Rashid Bin Said Al-Maktoum Building'], ['Masri', 'Munib Rashid Masri Building for Information Technology'],
-      ['Masruji', 'Mohammad Masrouji Building for Media', 'Masrouji'], ['N.Shaheen', 'Naseeb Azeez Shaheen Building for Graduate Studies'],
-      ['NSA', 'Naseeb Azeez Shaheen Auditorium'], ['O.Abdulhadi', 'Omar Abdulhadi Business Building'],
-      ['PNH', 'Faculty of Pharmacy, Nursing and Health Professions Building'], ['S.Abdulhadi', 'Samir Abdulhadi Building, Faculty of Science, Math Wing'],
-      ['SCI', 'Faculty of Science Building'], ['Sh.Shaheen', 'Shouky Shaheen Lecture Halls Building'], ['WKS', 'Engineering Workshops'],
-      ['Zeenni', 'Najjad Zeenni Information Technology Center of Excellence']
-    ];
+    var BUILDINGS = JSON.parse(document.getElementById('buildings').textContent);
     var bkey = function (x) { return x.toLowerCase().replace(/[.\-\s]/g, ''); };
     var BY_KEY = {};
     BUILDINGS.forEach(function (b) { BY_KEY[bkey(b[0])] = b[0]; if (b[2]) BY_KEY[bkey(b[2])] = b[0]; });
