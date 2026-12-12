@@ -335,6 +335,8 @@ export const timetable = {
   ics: 'Add to calendar',
   png: 'Save image',
   pngTitle: 'An image of this week and its sections',
+  lock: 'Lock screen',
+  lockTitle: 'Your week as a phone wallpaper',
   print: 'Print',
   pin: 'Pin to home',
   pinTitle: 'Show this timetable’s classes on the home page',
