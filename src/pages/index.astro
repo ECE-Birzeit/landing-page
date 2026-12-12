@@ -29,7 +29,7 @@ const features = s.features.map(([h, p], i) => ({ h, p, icon: icons[i] }));
 const tools = [
   { href: u('/schedules/'), t: s.tools.schedules, icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>' },
   { href: u('/timetable/'), t: s.tools.timetable, icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>' },
-  { href: u('/calendar/'), t: s.tools.calendar, icon: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor"/>', id: 'next-date' }
+  { href: u('/rooms/'), t: s.tools.rooms, icon: '<path d="M3 21h18M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><circle cx="14.5" cy="12.5" r=".9" fill="currentColor"/>' }
 ];
 
 const chevron = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
@@ -146,7 +146,6 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         <span class="hero-cal-text" id="hero-cal-text">{s.heroCal}</span>
         <span class="hero-cal-add"><span class="hca-long">{sub.homeBtn}</span><span class="hca-short">{s.heroCalAdd}</span></span>
       </button>
-      <a class="resume" id="resume" href="#" hidden><span class="resume-tag">{s.continueTag}</span><span class="resume-text"></span><Fragment set:html={chevron} /></a>
       </div>
     </div>
   </section>
@@ -260,9 +259,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     document.getElementById('find').addEventListener('click', function () { openJump(null); });
     document.querySelectorAll('.find-try [data-q]').forEach(function (b) { b.addEventListener('click', function () { openJump(b.dataset.q); }); });
 
-    // A lab tile, and the line under the search, offer to continue where that lab's site left its last
-    // experiment in a cookie on .birzeit.me; the most recent one goes under the search
-    var latest = null;
+    // A lab tile offers to continue where that lab's site left its last experiment, in a cookie on .birzeit.me
     document.querySelectorAll('.lab[data-lab]').forEach(function (a) {
       var m = document.cookie.match(new RegExp('(?:^|; )ece-last-' + a.dataset.lab + '=([^;]*)'));
       if (!m) return;
@@ -273,28 +270,11 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
       a.querySelector('[data-go]').firstChild.textContent = L('continueExp', { n: n });
       var code = a.querySelector('.lab-code').textContent;
       a.setAttribute('aria-label', L('continueLabel', { code: code, title: e.title || L('lastExp') }));
-      if (!latest || (e.t || 0) > latest.t) latest = { t: e.t || 0, url: e.url, text: e.title ? L('resumeText', { code: code, n: n, title: e.title }) : L('resumeTextShort', { code: code, n: n }) };
     });
-    if (latest) {
-      var r = document.getElementById('resume');
-      r.href = latest.url; r.querySelector('.resume-text').textContent = latest.text; r.hidden = false;
-    }
 
-    // The calendar tile names the next date students look for (not staff-only days), read from the same
-    // file the calendar page uses; it keeps its plain line if the file can't be read
-    var calReady = fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
-      var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Hebron' }), next = null;
-      Object.keys(d.years || {}).forEach(function (y) {
-        (d.years[y].events || []).forEach(function (e) {
-          if (e.kind === 'staff' || e.kind === 'ceremony') return;
-          if ((e.end || e.date) >= today && (!next || e.date < next.date)) next = e;
-        });
-      });
-      if (!next) return d;
-      var when = next.date <= today ? L('now') : new Date(next.date + 'T12:00:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: 'short' });
-      document.getElementById('next-date').textContent = L('nextDate', { when: when, title: (next.title || next.ar).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, '') });
-      return d;
-    }).catch(function () { return null; });
+    // The academic calendar, read once from the file the calendar page uses, for Your classes (holidays)
+    // and the countdown
+    var calReady = fetch('https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/calendar.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; });
     calReady.then(today);
     calReady.then(countdown);
 
@@ -489,8 +469,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .find-try { margin: 14px 0 0; font-size: 15px; color: var(--mu) }
   .sx .find-try button { padding: 0; border: 0; background: none; color: var(--green); font: 500 15px var(--sans); cursor: pointer }
   .sx .find-try button:hover { text-decoration: underline; text-underline-offset: 3px }
-  /* Under the search: picking up your last experiment, and the academic calendar's countdown, which opens
-     the add-to-calendar dialog */
+  /* Under the search: the academic calendar's countdown, which opens the add-to-calendar dialog */
   .sx .hero-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px }
   .sx .hero-cal { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding-block: 6px; padding-inline: 14px 6px; border: 1px solid var(--line); border-radius: 980px; background: var(--card); color: var(--mu); font: 400 15px var(--sans); cursor: pointer; transition: border-color .15s var(--ease) }
   .sx .hero-cal:hover { border-color: var(--line2) }
@@ -505,11 +484,6 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     .sx .hca-long { display: none }
     .sx .hca-short { display: inline }
   }
-  .sx .resume { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding-block: 6px; padding-inline: 6px 14px; border-radius: 980px; background: var(--green-soft); color: var(--i); font-size: 15px; text-decoration: none }
-  .sx .resume[hidden] { display: none }
-  .sx .resume-tag { flex: none; padding: 4px 10px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-weight: 500; font-size: 14px }
-  .sx .resume-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-  .sx .resume .chev { color: var(--green) }
 
   /* Labs and the schedule tools, side by side on the first screen */
   .sx .start { padding-bottom: clamp(80px, 10vw, 128px) }

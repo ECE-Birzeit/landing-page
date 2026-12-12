@@ -23,6 +23,7 @@ export const site = {
   nav: {
     labs: 'Labs',
     schedules: 'Schedules',
+    rooms: 'Rooms',
     timetable: 'Timetable',
     calendar: 'Calendar',
     stats: 'Insights'
@@ -70,7 +71,7 @@ export const common = {
     kind: { Page: 'Page', Lab: 'Lab', Course: 'Course', Instructor: 'Instructor', Room: 'Room' },
     more: '{list} and {n} more',
     classesWeek: { one: '{n} class a week', other: '{n} classes a week' },
-    pages: [['Home', 'ECE Hub'], ['All labs', 'Every lab manual, with filters'], ['Weekly schedules', 'Any course, room or instructor'], ['Timetable builder', 'Every clash-free week for next semester'], ['Academic calendar', 'Holidays, deadlines, make-up days and exams'], ['Insights', 'How the lab sites are used']]
+    pages: [['Home', 'ECE Hub'], ['All labs', 'Every lab manual, with filters'], ['Weekly schedules', 'Any course, room or instructor'], ['Timetable builder', 'Every clash-free week for next semester'], ['Academic calendar', 'Holidays, deadlines, make-up days and exams'], ['Insights', 'How the lab sites are used'], ['Free rooms', 'Rooms with no class at a time you pick']]
   },
   // Analytics charts (public/assets/widgets.js)
   w: {
@@ -111,7 +112,6 @@ export const home = {
   findShort: 'Labs, courses, rooms, people',
   tryWord: 'Try',
   orWord: 'or',
-  continueTag: 'Continue',
   startLabel: 'Labs and schedules',
   labsH: 'Labs',
   weekH: 'Your week',
@@ -120,7 +120,7 @@ export const home = {
   tools: {
     schedules: ['Weekly schedules', 'Any course, room or instructor, and what runs there now.'],
     timetable: ['Timetable builder', 'Fit next semester’s courses into a week with no overlaps.'],
-    calendar: ['Academic calendar', 'Holidays, deadlines and exams, from Ritaj.']
+    rooms: ['Free rooms', 'An empty room to study in, now or later today.']
   },
   everyH: 'In every lab site.',
   // [title, one line] per feature, in the order of the icons in index.astro
@@ -157,10 +157,7 @@ export const home = {
     continueExp: 'Continue Exp {n}',
     continueLabel: 'Continue {code}: {title}',
     lastExp: 'your last experiment',
-    resumeText: '{code}, Exp {n}: {title}',
-    resumeTextShort: '{code}, Exp {n}',
     now: 'Now',
-    nextDate: '{when}: {title}',
     today: 'Today',
     tomorrow: 'Tomorrow',
     nowTag: 'Now',
@@ -175,6 +172,45 @@ export const home = {
     experimentsN: { one: 'experiment', other: 'experiments' },
     listings: { one: 'code listing to copy', other: 'code listings to copy' },
     pagesOpened: '{n} experiment pages opened'
+  }
+} as const;
+
+// Free rooms (src/pages/rooms/index.astro)
+export const rooms = {
+  title: 'Free rooms · ECE Hub',
+  description: 'Find an empty room at Birzeit University: every room with no class booked in Ritaj at the time you pick, by building, updated daily.',
+  ogDescription: 'Every room at Birzeit University with no class booked at the time you pick, by building.',
+  skip: 'Skip to the rooms',
+  h1: 'Free rooms',
+  lede: 'Rooms with no class booked in Ritaj at the time you pick, for studying or a group meeting. A free room can still be locked, and labs often are.',
+  day: 'Day',
+  from: 'From',
+  for: 'For',
+  building: 'Building',
+  allBuildings: 'All buildings',
+  js: {
+    now: 'Now',
+    today: 'Today',
+    durs: { 30: '30 min', 60: '1 hour', 90: '1 h 30', 120: '2 hours', 180: '3 hours', rest: 'Rest of the day' },
+    until: 'Free until {t}',
+    then: 'then {code}',
+    rest: 'No more classes',
+    freeOf: '{n} of {m} free',
+    noneHere: 'Nothing free here then.',
+    noneAll: 'No room is free then. Try a shorter time or another hour.',
+    summary: '{day}, {a}–{b}',
+    factSem: 'semester',
+    factFree: 'free then',
+    factRooms: 'rooms with classes',
+    otherRooms: 'Other rooms',
+    daysLong: { S: 'Saturday', U: 'Sunday', M: 'Monday', T: 'Tuesday', W: 'Wednesday', R: 'Thursday' },
+    dayOff: 'No classes today ({title}). These are the rooms as a normal {day} has them.',
+    offUntil: 'No classes through {date} ({title}). These are the rooms as a normal week has them.',
+    swap: 'Today classes follow the {day} timetable, so Today shows {day}’s classes.',
+    ended: 'Teaching has ended for {sem}. Exam rooms aren’t in Ritaj’s weekly schedule, so this shows the teaching week.',
+    notYet: 'Teaching starts {date}; this shows the week as Ritaj has it.',
+    loading: 'Loading the rooms…',
+    loadFail: 'The rooms couldn’t load. Check your connection and reload the page.'
   }
 } as const;
 
@@ -215,7 +251,7 @@ export const schedules = {
   ogDescription: 'Browse Birzeit University schedules by department, instructor, course or room. Updated daily from Ritaj.',
   skip: 'Skip to the schedule',
   h1: 'Weekly schedules',
-  lede: 'The teaching week of any instructor, course or room at Birzeit University, read from Ritaj every day. Planning your semester? <a href="/timetable/">Build your timetable</a>.',
+  lede: 'The teaching week of any instructor, course or room at Birzeit University, read from Ritaj every day. Planning your semester? <a href="/timetable/">Build your timetable</a>. Need somewhere to study? <a href="/rooms/">Find a free room</a>.',
   browseBy: 'Browse by',
   views: { instructor: 'Instructors', course: 'Courses', room: 'Rooms' },
   semester: 'Semester',

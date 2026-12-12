@@ -15,7 +15,7 @@ interface Props {
   ogDescription?: string;
   ogImageAlt?: string;
   path: string;
-  nav?: 'labs' | 'schedules' | 'timetable' | 'calendar' | 'stats' | '';
+  nav?: 'labs' | 'schedules' | 'rooms' | 'timetable' | 'calendar' | 'stats' | '';
   skip?: { href: string; text: string };
   brandHref?: string;
   showUpdated?: boolean;
@@ -38,7 +38,7 @@ const clientJson = JSON.stringify(client).replace(/</g, '\\u003c');
 let updated = '';
 try { updated = execSync('git log -1 --format=%cs').toString().trim(); } catch { updated = new Date().toISOString().slice(0, 10); }
 
-const links = (['labs', 'schedules', 'timetable', 'calendar', 'stats'] as const).map((id) => ({ href: '/' + id + '/', label: t.nav[id], id }));
+const links = (['labs', 'schedules', 'rooms', 'timetable', 'calendar', 'stats'] as const).map((id) => ({ href: '/' + id + '/', label: t.nav[id], id }));
 ---
 <!DOCTYPE html>
 <html lang="en" class="wa-theme-default wa-palette-default">
