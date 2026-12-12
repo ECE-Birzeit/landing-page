@@ -227,11 +227,12 @@
     });
   }
 
-  // Copy the page's address (it always holds the current choice) and say so on the button for a moment
-  function copyLink(button, label) {
+  // Copy the page's address (it always holds the current choice), or the shorter link a page gives, and say
+  // so on the button for a moment
+  function copyLink(button, label, url) {
     var done = function (t) { button.textContent = t; setTimeout(function () { button.textContent = label; }, 1600); };
     var ok = I ? I.s.copied : 'Copied', bar = I ? I.s.copyFromBar : 'Copy it from the address bar';
-    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { done(ok); }, function () { done(bar); });
+    if (navigator.clipboard) navigator.clipboard.writeText(url || location.href).then(function () { done(ok); }, function () { done(bar); });
     else done(bar);
   }
 

@@ -189,6 +189,9 @@ export const home = {
     today: ['Today', 'اليوم'],
     tomorrow: ['Tomorrow', 'غدًا'],
     nowTag: ['Now', 'الآن'],
+    inMin: [{ one: 'In {n} min', other: 'In {n} min' }, { other: 'بعد {n} دقيقة' }],
+    inHour: ['In {h} h {n} min', 'بعد {h} س {n} د'],
+    inHourExact: ['In {h} h', 'بعد {h} س'],
     types: { Lecture: ['Lecture', 'محاضرة'], Lab: ['Lab', 'مختبر'], Discussion: ['Discussion', 'نقاش'] },
     daysUntil: [{ one: 'day until', other: 'days until' }, { one: 'يوم حتى', two: 'يومان حتى', few: 'أيام حتى', many: 'يومًا حتى', other: 'يوم حتى' }],
     inDays: [{ one: 'in {n} day', other: 'in {n} days' }, { one: 'بعد يوم', two: 'بعد يومين', few: 'بعد {n} أيام', many: 'بعد {n} يومًا', other: 'بعد {n} يوم' }],
@@ -197,6 +200,18 @@ export const home = {
     listings: [{ one: 'code listing to copy', other: 'code listings to copy' }, { one: 'مقطع كود للنسخ', two: 'مقطعا كود للنسخ', few: 'مقاطع كود للنسخ', many: 'مقطع كود للنسخ', other: 'مقطع كود للنسخ' }],
     pagesOpened: ['{n} experiment pages opened', '{n} صفحة تجربة فُتحت']
   }
+} as const;
+
+// The 404 page (404.html, which GitHub Pages serves for any address it doesn't have)
+export const notFound = {
+  title: ['Page not found · ECE Hub', 'الصفحة غير موجودة · ECE Hub'],
+  description: ['This address isn’t on ECE Hub.', 'هذا العنوان غير موجود على ECE Hub.'],
+  h1: ['This page isn’t here.', 'هذه الصفحة غير موجودة.'],
+  sub: ['The link may be old or mistyped. Search for what you wanted, or open a lab.', 'ربما الرابط قديم أو فيه خطأ. ابحث عمّا تريد، أو افتح مختبرًا.'],
+  find: ['Search a lab, course, room or instructor', 'ابحث عن مختبر أو مساق أو قاعة أو مدرّس'],
+  findFor: ['Search for “{q}”', 'ابحث عن «{q}»'],
+  labsH: ['Labs', 'المختبرات'],
+  home: ['Go to the home page', 'إلى الصفحة الرئيسية']
 } as const;
 
 export const schedules = {
@@ -358,7 +373,9 @@ export const calendar = {
   loading: ['Loading the calendar…', 'جارٍ تحميل التقويم…'],
   next: ['Next on the calendar', 'القادم'],
   afterThat: ['After that', 'وبعدها'],
-  ics: ['Add these dates to my calendar', 'أضف هذه المواعيد إلى تقويمي'],
+  subscribe: ['Subscribe in my calendar app', 'اشترك في التقويم على جهازي'],
+  ics: ['Download these dates once', 'نزّل هذه المواعيد مرة واحدة'],
+  subNote: ['Subscribing keeps every date in your calendar as Ritaj changes it. On Google Calendar, <a href="https://calendar.google.com/calendar/r?cid=webcal://birzeit.me/calendar/birzeit.ics" target="_blank" rel="noopener">add it there</a>.', 'الاشتراك يُبقي المواعيد محدّثة في تقويمك كما تتغير على ريتاج. على تقويم Google، <a href="https://calendar.google.com/calendar/r?cid=webcal://birzeit.me/calendar/birzeit.ics" target="_blank" rel="noopener">أضفه من هنا</a>.'],
   staff: ['Include dates for academic staff', 'اعرض مواعيد الهيئة التدريسية'],
   js: {
     kind: [

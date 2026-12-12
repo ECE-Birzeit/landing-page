@@ -1,0 +1,34 @@
+---
+// One share page (see src/lib/share.ts): a title and summary for link previews, then straight on to the schedule
+import { shares, type Share } from '../../../lib/share';
+export async function getStaticPaths() {
+  return (await shares()).map((x) => ({ params: { view: x.view, slug: x.slug }, props: x }));
+}
+const { view, slug, q, title, description } = Astro.props as Share;
+const url = `https://birzeit.me/s/${view}/${slug}/`;
+const to = '/schedules/?' + new URLSearchParams({ view, q }).toString();
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · ECE Hub</title>
+<meta name="description" content={description}>
+<meta name="robots" content="noindex, follow">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={url}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ECE Hub">
+<meta property="og:image" content="https://birzeit.me/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href={url}>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta http-equiv="refresh" content={'0; url=' + to}>
+<script is:inline define:vars={{ to }}>location.replace(to + location.hash);</script>
+</head>
+<body><p><a href={to}>{title}</a></p></body>
+</html>

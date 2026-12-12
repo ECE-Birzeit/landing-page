@@ -6,18 +6,13 @@
 import Base from '../layouts/Base.astro';
 import { langOf, pick, localPath, plural } from '../i18n';
 import { home } from '../i18n/strings';
+import { labs } from '../lib/labs';
 const lang = langOf(Astro.url);
 const s = pick(home, lang);
 const u = (p: string) => localPath(lang, p);
 const exps = home.experiments[lang === 'ar' ? 1 : 0];
 const sep = lang === 'ar' ? '، ' : ', ';
 
-const labs = [
-  { id: 'encs4110', code: 'ENCS4110', name: 'Computer Design', board: 'TM4C123 LaunchPad', n: 10, url: 'https://encs4110.birzeit.me/' },
-  { id: 'encs4101', code: 'ENCS4101', name: 'Embedded Systems', board: 'STM32, CubeIDE and HAL', n: 9, url: 'https://encs4101.birzeit.me/' },
-  { id: 'encs5150', code: 'ENCS5150', name: 'Advanced Computer Systems', board: 'Android and Spring Boot', n: 10, url: 'https://encs5150.birzeit.me/' },
-  { id: 'encs5101', code: 'ENCS5101', name: 'Microprocessors', board: 'Cortex-M4, Arduino Mega, Raspberry Pi', n: 10, url: 'https://encs5101.birzeit.me/' }
-];
 
 // What every lab site has, in one quiet grid; icons in the same 24px grid and stroke, words in strings.ts
 const icons = [
@@ -295,8 +290,12 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     // semester under way. During teaching weeks the strip shows what is left of today, or the next day
     // with classes, skipping holidays on the calendar. Nothing pinned, no strip.
     function today(calendar) {
+      // Run again every minute: classes that ended drop off, the Now and In N min tags move, and after
+      // the day's last class the strip turns to the next day with classes
+      clearTimeout(today.timer);
       var pin; try { pin = JSON.parse(localStorage.getItem('ece-pinned') || 'null'); } catch (e) {}
       if (!pin || typeof pin.t !== 'string' || !pin.t || typeof pin.term !== 'string') return;
+      today.timer = setTimeout(function () { today(calendar); }, 60000 - Date.now() % 60000 + 500);
       var DATA = 'https://raw.githubusercontent.com/mabushelbaia/bzu-course-catalog/main/data/';
       var TYPE_ID = { Lecture: 'L', Lab: 'B', Discussion: 'D' }, DAYS = 'UMTWRFS';
       var LAB = { ENCS4110: 1, ENCS4101: 1, ENCS5150: 1, ENCS5101: 1 };
@@ -311,7 +310,8 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
       });
       var off = function (d) { return holidays.some(function (e) { return d >= e.date && d <= (e.end || e.date); }); };
 
-      fetch(DATA + 'index.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (idx) {
+      today.idx = today.idx || fetch(DATA + 'index.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+      today.idx.then(function (idx) {
         var cur = idx.current;
         if (!cur || cur.term !== pin.term) return;
         var mine = pin;
@@ -320,7 +320,8 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         document.getElementById('today-edit').href = (I18N.lang === 'ar' ? '/ar' : '') + '/timetable/?' + q.toString().replace(/%2C/g, ',');
         var cal = (idx.terms[cur.term] && idx.terms[cur.term].calendar) || cur;
         if (!cal.teaching_starts || !cal.teaching_ends || iso > cal.teaching_ends) return;
-        return fetch(DATA + cur.term + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+        today.term = today.term || fetch(DATA + cur.term + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+        return today.term.then(function (d) {
           var by = {};
           d.courses.forEach(function (c) { by[c.code] = c; });
           // "ENCS4110.B2,ENCS3310.L1": a course code and a section (type letter and number)
@@ -341,11 +342,12 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
               x.sec.meetings.forEach(function (m) {
                 if (m.day !== code || !m.start || !m.end) return;
                 if (n === 0 && mins(m.end) <= nowMin) return;
-                list.push({ code: x.code, type: x.sec.type, number: x.sec.number, inst: x.sec.instructor, start: m.start, end: m.end, room: m.room, now: n === 0 && mins(m.start) <= nowMin });
+                list.push({ code: x.code, type: x.sec.type, number: x.sec.number, inst: x.sec.instructor, start: m.start, end: m.end, room: m.room, now: n === 0 && mins(m.start) <= nowMin, wait: n === 0 ? mins(m.start) - nowMin : 0 });
               });
             });
             if (list.length) return show(n, day, list);
           }
+          document.getElementById('today').hidden = true;
         });
       }).catch(function () {});
 
@@ -354,12 +356,17 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         var h = n === 0 ? L('today') : n === 1 ? L('tomorrow') : new Date(day + 'T12:00:00').toLocaleDateString(I18N.locale, { weekday: 'long' });
         document.getElementById('today-h').textContent = h;
         var ul = document.getElementById('today-list');
+        ul.textContent = '';
+        // Today's first class still to start says how soon, from 90 minutes before it
+        var soon = list.filter(function (x) { return !x.now && x.wait > 0; })[0];
+        if (soon && soon.wait > 90) soon = null;
         var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
         list.forEach(function (x) {
           var li = el('li', 'sess' + (x.now ? ' now' : ''));
           if (LAB[x.code]) li.dataset.lab = x.code.toLowerCase();
           var top = el('span', 'sess-time', x.start + '–' + x.end);
           if (x.now) top.appendChild(el('span', 'sess-now', L('nowTag')));
+          else if (x === soon) top.appendChild(el('span', 'sess-soon', x.wait < 60 ? L('inMin', { n: x.wait }) : L(x.wait % 60 ? 'inHour' : 'inHourExact', { h: Math.floor(x.wait / 60), n: x.wait % 60 })));
           li.appendChild(top);
           var name = el('span', 'sess-name');
           name.appendChild(el('b', null, x.code));
@@ -506,6 +513,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
   .sx .sess-time { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--mu) }
   .sx .sess.now .sess-time { color: var(--i) }
   .sx .sess-now { padding: 2px 8px; border-radius: 980px; background: var(--green); color: var(--green-ink); font-size: 12px; font-weight: 500 }
+  .sx .sess-soon { padding: 1px 7px; border: 1px solid var(--line2); border-radius: 980px; color: var(--i); font-size: 12px; font-weight: 500 }
   .sx .sess-name { font-size: 18px; letter-spacing: -.015em; color: var(--i) }
   .sx .sess-name b { font-weight: 600 }
   /* A lab course's code in its lab's colour, as on the lab tiles */
