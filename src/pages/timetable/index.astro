@@ -179,6 +179,7 @@ const s = timetable;
           <wa-button appearance="outlined" size="s" id="ics">{s.ics}</wa-button>
           <wa-button appearance="outlined" size="s" id="share">{common.copyLink}</wa-button>
           <wa-button appearance="outlined" size="s" id="png" title={s.pngTitle}>{s.png}</wa-button>
+          <wa-button appearance="outlined" size="s" id="lock" title={s.lockTitle}>{s.lock}</wa-button>
           <wa-button appearance="outlined" size="s" id="print">{s.print}</wa-button>
           </div>
         </div>
@@ -559,7 +560,7 @@ const s = timetable;
       $('ics').disabled = !opt || !cal || !opt.secs.some(function (x) { return x.sec.meet.length; });
       $('share').disabled = !opt;
       pinState(opt);
-      $('png').disabled = $('print').disabled = !opt || !opt.secs.some(function (x) { return x.sec.meet.length; });
+      $('png').disabled = $('lock').disabled = $('print').disabled = !opt || !opt.secs.some(function (x) { return x.sec.meet.length; });
       $('tblwin').hidden = !opt;
       if (!opt) {
         $('count').innerHTML = state.picked.length ? '<b>' + T.noneFits + '</b>' : T.addToStart;
@@ -764,6 +765,14 @@ const s = timetable;
         title: T.myTimetable, sub: termName, weekTitle: $('file').textContent, table: $('tblwin').querySelector('table'),
         note: $('updated').textContent, file: 'timetable-' + term,
         items: drawn.map(function (r) { return { day: r.m.day, s: r.m.s, e: r.m.e, code: r.code, line: r.sec.type + ' ' + r.sec.number + ' · ' + r.m.room, inst: r.sec.inst, color: color(r.code) }; })
+      });
+    });
+    // The same week as a phone wallpaper, today's colours
+    $('lock').addEventListener('click', function () {
+      if (!drawn.length) return;
+      WeekImage.saveLockscreen({
+        sub: termName, file: 'timetable-' + term,
+        items: drawn.map(function (r) { return { day: r.m.day, s: r.m.s, e: r.m.e, code: r.code, room: r.m.room, color: color(r.code) }; })
       });
     });
     $('print').addEventListener('click', function () { window.print(); });

@@ -1,4 +1,5 @@
-/* A week as a landscape image, laid out like the printed page: the week (days are the rows, time runs
+/* Also WeekImage.saveLockscreen({ sub, file, items }): the week as a phone wallpaper (items carry room).
+   A week as a landscape image, laid out like the printed page: the week (days are the rows, time runs
    across), then the sections table, drawn on a canvas in the page's current theme at twice the print size.
    Used by the schedule builder and the weekly schedules:
      WeekImage.save({ title, sub, note, file, table, items: [{ day: 'M', s: 570, e: 650, code, line, inst, color }] })
@@ -11,7 +12,7 @@
   var I = window.I18N;
   var DN = I ? I.s.days : { S: 'Sat', U: 'Sun', M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu' };
   var ALL_DAYS = ['S', 'U', 'M', 'T', 'W', 'R'].map(function (d) { return [d, DN[d]]; });
-  var FONT = "'Switzer', ui-sans-serif, system-ui, sans-serif";
+  var FONT = "'Geist', ui-sans-serif, system-ui, sans-serif";
   function X(x) { return x; }
   function AL(a) { return a; }
   function box(x) { return x; }
@@ -205,10 +206,94 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       }, 'image/png');
     };
-    // Wait for Switzer so the canvas doesn't fall back to the system font
-    var fonts = ['600 42px', '400 21px', '700 22px', '500 21px'].map(function (f) { return document.fonts && document.fonts.load(f + ' Switzer'); });
+    // Wait for Geist so the canvas doesn't fall back to the system font
+    var fonts = ['600 42px', '400 21px', '700 22px', '500 21px'].map(function (f) { return document.fonts && document.fonts.load(f + ' Geist'); });
     if (document.fonts && document.fonts.load) Promise.all(fonts).then(go, go);
     else go();
+  }
+
+  /* A phone lock-screen wallpaper of the week: 1179 × 2556 (an iPhone's screen; Android phones crop the
+     sides a little). The top 37% stays empty for the clock and widgets and the bottom for the torch and
+     camera buttons; the week sits between, the days with classes as columns and time running down, so each class gets a
+     block tall enough for its code, room and time. In the page's theme, like Save image. */
+  function lockscreen(o) {
+    var items = o.items || [];
+    var LW = 1179, LH = 2556, SIDE = 40, LABEL = 64, TOP = 950, HEAD = 72, BOTTOM = 2200;
+    // Only the days with classes, so each column is as wide as it can be
+    var days = ALL_DAYS.filter(function (d) { return items.some(function (r) { return r.day === d[0]; }); });
+    var h0 = items.length ? Math.floor(Math.min.apply(null, items.map(function (r) { return r.s; })) / 60) : 8;
+    var h1 = items.length ? Math.ceil(Math.max.apply(null, items.map(function (r) { return r.e; })) / 60) : 16;
+    if (h1 - h0 < 4) h1 = h0 + 4;
+
+    var cv = document.createElement('canvas');
+    cv.width = LW; cv.height = LH;
+    var c = cv.getContext('2d');
+    var bg = token('--p'), ink = token('--i'), mu = token('--mu'), mu2 = token('--mu2'), line = token('--line');
+    c.fillStyle = bg; c.fillRect(0, 0, LW, LH);
+    c.textBaseline = 'alphabetic';
+
+    var gx = SIDE + LABEL, gr = LW - SIDE, colW = (gr - gx) / days.length;
+    var gy = TOP + HEAD, ppm = (BOTTOM - gy) / ((h1 - h0) * 60);
+    var yOf = function (m) { return gy + (m - h0 * 60) * ppm; };
+
+    // Day names across the top, hour lines and labels down the side
+    c.textAlign = 'center'; c.fillStyle = mu2; c.font = '600 36px ' + FONT;
+    days.forEach(function (d, i) { c.fillText(d[1], gx + colW * (i + .5), TOP + 48); });
+    c.lineWidth = 2;
+    for (var h = h0; h <= h1; h++) {
+      var y = yOf(h * 60);
+      c.strokeStyle = line; c.beginPath(); c.moveTo(gx, y); c.lineTo(gr, y); c.stroke();
+      c.textAlign = 'right'; c.fillStyle = mu; c.font = '400 28px ' + FONT;
+      c.fillText((h < 10 ? '0' : '') + h, gx - 14, y + 10);
+    }
+
+    // Classes: code, room, then start time, as many lines as the block holds
+    items.forEach(function (r) {
+      var di = days.map(function (d) { return d[0]; }).indexOf(r.day);
+      if (di < 0) return;
+      var bx = gx + colW * di + 5, bw = colW - 10, by = yOf(r.s) + 3, bh = Math.max(40, (r.e - r.s) * ppm - 6);
+      round(c, bx, by, bw, bh, 16);
+      c.save();
+      c.fillStyle = bg; c.fill();
+      c.globalAlpha = .2; c.fillStyle = r.color; c.fill();
+      c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = r.color; c.stroke();
+      c.clip();
+      c.textAlign = 'left';
+      var tx = bx + 16, tw = bw - 26, rows = [['700 38px', r.color, r.code]];
+      if (r.room) rows.push(['500 34px', ink, r.room]);
+      rows.push(['400 30px', mu2, hhmm(r.s) + '–' + hhmm(r.e)]);
+      rows.slice(0, Math.max(1, Math.floor((bh - 16) / 46))).forEach(function (t, k) {
+        c.font = t[0] + ' ' + FONT; c.fillStyle = t[1];
+        c.fillText(fit(c, t[2], tw), tx, by + 50 + 46 * k);
+      });
+      c.restore();
+    });
+
+    // Where it came from, under the week
+    c.textAlign = 'center'; c.fillStyle = mu; c.font = '400 28px ' + FONT;
+    c.fillText(fit(c, (o.sub ? o.sub + ' · ' : '') + 'birzeit.me', LW - 2 * SIDE), LW / 2, BOTTOM + 64);
+    return cv;
+  }
+
+  // On a phone the share sheet ("Save Image" puts it in Photos, ready to set as the wallpaper); elsewhere,
+  // or if sharing isn't there, a download. The image is made at once, inside the tap, because phones only
+  // open the share sheet straight from one.
+  function saveLockscreen(o) {
+    var cv = lockscreen(o), name = (o.file || 'timetable') + '-lock-screen.png';
+    var data = atob(cv.toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(data.length);
+    for (var i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+    var file = typeof File === 'function' ? new File([bytes], name, { type: 'image/png' }) : null;
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    var download = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    };
+    if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(function (e) { if (!e || e.name !== 'AbortError') download(); });
+    } else download();
   }
 
   // Print: always on paper colours. The page redraws itself in the light theme before printing (its course
@@ -234,5 +319,5 @@
     else done(bar);
   }
 
-  window.WeekImage = { save: save, draw: draw, printing: printing, copyLink: copyLink };
+  window.WeekImage = { save: save, draw: draw, lockscreen: lockscreen, saveLockscreen: saveLockscreen, printing: printing, copyLink: copyLink };
 })();
