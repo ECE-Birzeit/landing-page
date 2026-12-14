@@ -101,7 +101,7 @@ const links = (['labs', 'schedules', 'rooms', 'timetable', 'calendar', 'stats'] 
 <header>
   <div class="wrap">
     <a class="brand" href={brandHref.startsWith('#') ? brandHref : brandHref}><b>ECE Hub</b><span>{t.brandSub}</span></a>
-    <nav aria-label={t.navLabel}>
+    <nav id="site-nav" aria-label={t.navLabel}>
       {links.map((l) => <a href={l.href} aria-current={nav === l.id ? 'page' : undefined}>{l.label}</a>)}
     </nav>
     <div class="hdr-tools">
@@ -110,11 +110,36 @@ const links = (['labs', 'schedules', 'rooms', 'timetable', 'calendar', 'stats'] 
       <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></svg>
       <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
     </button>
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+      <span class="bars" aria-hidden="true"><i></i><i></i></span>
+    </button>
     </div>
   </div>
 </header>
 
 <slot />
+
+<script is:inline>
+  // Phones: the nav folds behind a menu button. It opens as a list under the header and closes on a
+  // second press, Escape, a tap outside the header, or choosing a page.
+  (function () {
+    var header = document.querySelector('header'), btn = document.querySelector('.menu-btn');
+    if (!header || !btn) return;
+    function set(open) {
+      // The sheet fills the screen below the header; the page behind it stays put until it closes
+      if (open) header.style.setProperty('--sheet-h', Math.ceil(window.innerHeight - Math.max(0, header.getBoundingClientRect().bottom)) + 'px');
+      document.documentElement.classList.toggle('menu-lock', open);
+      header.classList.toggle('menu-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    }
+    btn.addEventListener('click', function () { set(!header.classList.contains('menu-open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && header.classList.contains('menu-open')) { set(false); btn.focus(); } });
+    document.addEventListener('click', function (e) { if (!header.contains(e.target)) set(false); });
+    header.querySelectorAll('nav a').forEach(function (a) { a.addEventListener('click', function () { set(false); }); });
+    window.matchMedia('(min-width: 641px)').addEventListener('change', function (m) { if (m.matches) set(false); });
+  })();
+</script>
 
 <script is:inline>
   // The theme switch, for every page: the visitor's choice is kept; until they choose, the theme follows
