@@ -374,7 +374,33 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     }
 
     // This semester: three cards that each show once their data loads (the section with the first)
-    function card(id) { document.getElementById(id).hidden = false; document.getElementById('usage').hidden = false; }
+    // Each card rises in as it scrolls into view, the later ones a beat behind
+    var shown = 0;
+    function card(id) {
+      var c = document.getElementById(id), M = window.ECEWidgets;
+      c.hidden = false; document.getElementById('usage').hidden = false;
+      if (M && M.MOTION) { M.reveal([c], 1); c.style.setProperty('--d', (shown++ * 90) + 'ms'); }
+    }
+    // The page's own motion, from the same helper Insights uses: the lab and tool cards rise in one
+    // after another, then the features and the closing call as they scroll into view
+    (function (M) {
+      if (!M || !M.MOTION) return;
+      M.reveal(document.querySelectorAll('.sx .lab-grid > li'), 70);
+      M.reveal(document.querySelectorAll('.sx .tool-grid > li'), 70);
+      M.reveal([document.querySelector('.sx .every h2'), document.querySelector('.sx .usage h2')]);
+      M.reveal(document.querySelectorAll('.sx .feat-grid > li'), 45);
+      M.reveal(document.querySelectorAll('.sx .close-row > *'), 90);
+      // A fast flick or a jump down the page can skip the observer: anything already reached shows anyway
+      var queued = false;
+      function catchUp() {
+        queued = false;
+        document.querySelectorAll('.sx .rv:not(.in)').forEach(function (e) {
+          var r = e.getBoundingClientRect();
+          if (r.height && r.top < innerHeight) e.classList.add('in');
+        });
+      }
+      addEventListener('scroll', function () { if (!queued) { queued = true; setTimeout(catchUp, 250); } }, { passive: true });
+    })(window.ECEWidgets);
     var $id = function (id) { return document.getElementById(id); };
     var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     var pluralWord = function (key, n) { var f = I18N.s[key]; return f[I18N.pr.select(n)] || f.other; };
@@ -399,7 +425,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
       if (!target) return;
       var title = function (e) { return (e.title || e.ar).replace(/\s*\([^()]*\d:\d\d[^()]*\)\s*$/, ''); };
       var n = days(target.date);
-      $id('c-n').textContent = n.toLocaleString(I18N.locale);
+      if (window.ECEWidgets) window.ECEWidgets.countUp($id('c-n'), n); else $id('c-n').textContent = n.toLocaleString(I18N.locale);
       $id('c-until').textContent = pluralWord('daysUntil', n);
       $id('c-what').textContent = title(target);
       // The hero's pill says the same: "49 days until final exams start"
@@ -428,8 +454,9 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
       if (st.manuals && st.experiments) {
         [[st.manuals, 'manuals'], [st.experiments, 'experimentsN'], [st.code_listings, 'listings']].forEach(function (x) {
           if (!x[0]) return;
-          var li = el('li'); li.append(el('b', null, W.fmt(x[0])), el('span', null, pluralWord(x[1], x[0])));
+          var b = el('b'), li = el('li'); li.append(b, el('span', null, pluralWord(x[1], x[0])));
           $id('c-libs').appendChild(li);
+          W.countUp(b, x[0]);
         });
         card('c-lib');
       }
@@ -440,7 +467,7 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
         // Students per day as a small spark of bars, the busiest day in green; the chart itself is on /stats/
         var rows = v.daily || [], max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
         var peak = rows.reduce(function (a, r) { return !a || r[1] > a[1] ? r : a; }, null);
-        rows.forEach(function (r) { var i = el('i', r === peak ? 'pk' : ''); i.style.height = Math.max(4, Math.round(100 * r[1] / max)) + '%'; $id('i-spark').appendChild(i); });
+        rows.forEach(function (r, k) { var i = el('i', r === peak ? 'pk' : ''); i.style.height = Math.max(4, Math.round(100 * r[1] / max)) + '%'; i.style.setProperty('--k', (k * 14) + 'ms'); $id('i-spark').appendChild(i); });
         card('c-ins');
       }
     });
@@ -598,6 +625,30 @@ const ico = (d: string) => `<svg class="tool-ico" viewBox="0 0 24 24" aria-hidde
     .sx .find-short { display: inline }
     .sx .feat-grid { gap: 32px 20px }
     .sx .ucards { grid-template-columns: minmax(0, 1fr) }
+    /* The countdown's holidays wrap rather than lose their ends */
+    .sx .c-title { white-space: normal; overflow: visible }
+  }
+  /* Phones: one feature per row, its icon beside the words, so titles stop breaking over two lines */
+  @media (max-width: 480px) {
+    .sx .feat-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 36px }
+    .sx .feat-grid li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 16px }
+    .sx .feat-grid svg { grid-row: span 2 }
+    .sx .feat-grid h3 { margin: 2px 0 4px }
+    .sx .ucard { padding: 22px 20px }
+  }
+  /* Motion: the hero's lines arrive one after another; the Insights bars grow once their card is in
+     view; cards give a little under a press. None of it runs for reduced motion. */
+  @keyframes hero-in { from { opacity: 0; transform: translateY(18px) } }
+  @media (prefers-reduced-motion: no-preference) {
+    .sx .hero .wrap > * { animation: hero-in .8s var(--spring, var(--ease)) backwards }
+    .sx .hero .wrap > :nth-child(2) { animation-delay: 80ms }
+    .sx .hero .wrap > :nth-child(3) { animation-delay: 160ms }
+    .sx .hero .wrap > :nth-child(4) { animation-delay: 230ms }
+    .sx .hero .wrap > :nth-child(5) { animation-delay: 300ms }
+    .sx .ucard.rv .spark i { transform: scaleY(0); transform-origin: bottom }
+    .sx .ucard.rv.in .spark i { transform: none; transition: transform .7s var(--spring) calc(var(--d, 0ms) + 200ms + var(--k, 0ms)) }
+    .sx .lab, .sx .tool { transition: background-color .2s var(--ease), transform .2s var(--ease) }
+    .sx .lab:active, .sx .tool:active { transform: scale(.98) }
   }
   @media (prefers-reduced-motion: reduce) {
     .sx .btn:active, .sx a:hover .chev { transform: none }
