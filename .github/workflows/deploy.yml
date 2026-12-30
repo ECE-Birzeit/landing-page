@@ -10,8 +10,10 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
+  issues: write
 
 concurrency:
   group: pages
@@ -57,16 +59,20 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GA_PROPERTY_ID: ${{ vars.GA_PROPERTY_ID }}
           # Visitors count from the semester's first teaching day, read from bzu-course-catalog
+      - uses: ECE-Birzeit/.github/actions/check-site@v1
+        with:
+          dist: dist
+      - name: Stamp the version
+        run: echo "{\"version\":\"$GITHUB_SHA-$GITHUB_RUN_ID\"}" > dist/version.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          retention-days: 90 # what a rollback puts back
 
-  deploy:
+  # Publish, check it live, and put the previous version back if it is broken
+  publish:
     needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+    if: github.ref == 'refs/heads/main'
+    uses: ECE-Birzeit/.github/.github/workflows/publish.yml@v1
+    with:
+      url: https://birzeit.me
