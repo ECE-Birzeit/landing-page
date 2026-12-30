@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: check / build # the name the merge rules ask for, the same as on the lab sites
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,3 +24,7 @@ jobs:
       - run: npm run build
         env:
           GITHUB_TOKEN: ${{ github.token }}   # the home page's contributors come from GitHub
+      - uses: ECE-Birzeit/.github/actions/check-site@v1
+        with:
+          dist: dist
+          generated: /stats.json # written by deploy.yml

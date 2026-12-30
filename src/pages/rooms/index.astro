@@ -236,6 +236,9 @@ const caret = '<svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5"/></svg>';
       $('bld').value = state.bld;
       var c = (idx.checked_at || d.updated_at).slice(0, 10);
       $('updated').textContent = L('checked', { date: longDay(c) });
+      // The daily check has stopped: say so rather than pass old rooms and times off as today's
+      var old = Math.floor((Date.now() - new Date(c + 'T12:00:00Z')) / 864e5);
+      if (old >= 7) $('updated').innerHTML = '<strong class="stale">' + esc(L('stale', { n: old })) + '</strong>';
       drawControls(); render();
       timer = setInterval(tick, 60000);
     }).catch(function () { $('results').innerHTML = '<div class="win"><div class="status">' + esc(T.loadFail) + '</div></div>'; });
