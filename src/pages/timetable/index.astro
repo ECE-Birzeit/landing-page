@@ -401,6 +401,9 @@ const s = timetable;
         facts([termFact(d.name), [codes.length, T.facts.courses], [d.courses.reduce(function (a, c) { return a + c.sections.length; }, 0), T.facts.sections]]);
         var c = (checked || d.updated_at).slice(0, 10);
         $('updated').textContent = L('checkedNote', { date: longDay(c) });
+        // The daily check has stopped: say so rather than pass old rooms and times off as today's
+        var old = Math.floor((Date.now() - new Date(c + 'T12:00:00Z')) / 864e5);
+        if (old >= 7) $('updated').innerHTML = '<strong class="stale">' + esc(L('stale', { n: old })) + '</strong>';
         $('q').disabled = false;
         fill();
         // No timetable in the link: open the one chosen here last time

@@ -424,6 +424,9 @@ const s = schedules;
         // checked_at: when Ritaj was last scraped (daily); updated_at: when this semester's data last changed
         var c = (idx.checked_at || d.updated_at).slice(0, 10), u = d.updated_at.slice(0, 10);
         $('updated').textContent = L('checked', { date: longDay(c) }) + (u !== c ? ' · ' + L('lastChange', { date: longDay(u) }) : '');
+        // The daily check has stopped: say so rather than pass old rooms and times off as today's
+        var old = Math.floor((Date.now() - new Date(c + 'T12:00:00Z')) / 864e5);
+        if (old >= 7) $('updated').innerHTML = '<strong class="stale">' + esc(L('stale', { n: old })) + '</strong>';
         $('pick').disabled = false;
         scope();
         render();

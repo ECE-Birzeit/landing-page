@@ -115,6 +115,7 @@ footer .date { color: var(--mu) }
    Type steps: 11, 12, 13, 14, 16, 18px; weights 400, 500 and 600; spacing on a 4px grid. */
 button, input, select { font: inherit; color: inherit }
 .kicker { font: 400 12px var(--mono); color: var(--mu) }
+.kicker .stale { font-weight: 600; color: var(--i) }
 .btn { cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease) }
 .btn:hover { background: var(--soft) }
 

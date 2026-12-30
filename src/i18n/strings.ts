@@ -50,6 +50,7 @@ export const common = {
   copyFromBar: 'Copy it from the address bar',
   sec: 'Sec {n}',
   checked: 'Checked {date} from Ritaj',
+  stale: 'This data is {n} days old. Rooms and times may have changed, so confirm on Ritaj.',
   lastChange: 'last change {date}',
   // ⌘K search (src/components/Jump.astro)
   jump: {
